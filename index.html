@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chambre 96 • Ilyas Mhindat</title>
+<meta name="description" content="La chambre d’Ilyas Mhindat. Une mixtape à retourner, une vieille télé et des souvenirs qui communiquent.">
+<meta name="theme-color" content="#061619">
+<link rel="preload" href="media/chambre.png" as="image">
+<link rel="preload" href="media/Teko-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="objects.css"><link rel="stylesheet" href="voyage.css">
+<link rel="stylesheet" href="collection.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="ink" x="-10%" y="-15%" width="120%" height="130%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="12" result="noise"/>
+<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 10 -2.97" result="holes"/>
+<feComposite in="SourceGraphic" in2="holes" operator="in" result="paper"/>
+<feDisplacementMap in="paper" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="B"/>
+</filter></defs></svg>
+<main id="room">
+<div id="pan" tabindex="-1"><div id="world">
+<img class="bedroom" src="media/chambre.png" alt="Une chambre des années 90. Le soleil passe entre les stores, une mire éclaire le téléviseur et un Walkman attend sur le bureau." draggable="false">
+<button class="doroWall" data-go="manga" aria-label="Dorohedoro · Voir le poster entier et ouvrir la mangathèque">
+<span class="doroPaper"><img src="media/doro-fluo.webp" alt="" fetchpriority="high" draggable="false"></span>
+</button>
+<div class="tube"></div><div id="spots"></div>
+</div></div>
+<div class="shade"></div>
+<header>
+<div class="rec"><i></i> REC <time id="clock">00:00:00</time></div>
+<nav aria-label="Navigation principale">
+<button data-go="room" class="selected">La chambre<svg viewBox="0 0 100 8"><path fill="currentColor" d="M1 5Q42 -2 96 2L83 3L100 4L9 8L15 6Z"/></svg></button>
+<button data-go="years">Les époques</button>
+<button data-go="about">À propos</button>
+<button data-go="index"><b data-icon="grid"></b> Index</button>
+</nav>
+<div class="hi8"><em>Hi<span>8</span></em><i></i></div>
+</header>
+<div id="identity">
+<div class="tape">ILYAS MHINDAT</div>
+<h1 aria-label="Chambre 96"><span>CHAMBRE</span><strong>96<svg viewBox="0 0 190 44"><path d="M2 28Q61 8 179 3L156 8L187 7Q117 14 57 29L22 40L29 32L5 35ZM52 37Q100 19 183 15Q110 24 72 38Z" fill="currentColor"/></svg></strong></h1>
+</div>
+<div class="tip"><span data-icon="hand"></span><span id="hint">Clique sur les objets</span></div>
+<footer>
+<div class="mini"><button data-go="sound" class="song" title="Ouvrir le Walkman"><span class="k7"></span><span><b id="track"></b><small id="artist"></small></span></button>
+<button data-act="play" aria-label="Lecture" class="play"></button><button data-act="next" aria-label="Piste suivante" data-icon="next"></button></div>
+<div class="view"><button data-act="hide" title="Masquer les repères" aria-label="Masquer les repères" data-icon="eye"></button><button data-act="full" title="Plein écran" aria-label="Plein écran" data-icon="full"></button></div>
+</footer>
+</main>
+<dialog id="panel" aria-labelledby="heading"><div class="shell">
+<div class="top"><button data-go="room" class="home"><span data-icon="back"></span> La chambre</button><button data-go="index"><span data-icon="grid"></span> Index</button><button data-act="close" class="cross" aria-label="Fermer" data-icon="close"></button></div>
+<div id="page"></div>
+</div></dialog>
+<audio id="sound" preload="auto" src="media/t54.mp3" loop></audio><button id="unlock" hidden>▶ Entrer avec le son</button>
+<script src="content.js"></script><script src="garage.js"></script><script src="vestiaire.js"></script><script src="app.js"></script><script src="collection.js"></script><script src="voyage.js"></script>
+</body></html>

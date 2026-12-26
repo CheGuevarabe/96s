@@ -1,0 +1,125 @@
+.wall{position:absolute;inset:0;pointer-events:none;z-index:1;container-type:inline-size}
+.poster,.bigPrint{position:relative;display:block;background:#131820;color:#fff4df;box-shadow:2px 3px 6px #000a}
+.poster{position:absolute;pointer-events:auto;transform:rotate(var(--tilt));filter:brightness(.7) sepia(.18) saturate(.85);transition:.25s;font-size:.95cqw}
+.poster:is(:hover,:focus-visible){filter:none;transform:rotate(0) scale(1.17);z-index:3}
+.poster:after,.bigPrint:after{content:"";position:absolute;top:-3%;width:43%;height:8%;left:28%;transform:rotate(-7deg);background:#eee5b894}
+.poster img,.bigPrint img{display:block;width:100%;height:100%;object-fit:cover}
+:is(.poster,.bigPrint) strong{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#001d39df 48%);padding:22% 1% 8%;font:normal 1.24em/.93 Teko;text-align:center}
+.p2 strong{background:#ffefd0ed;color:#b83816;padding:7% 0}
+:is(.poster,.bigPrint) small{display:block;font:italic .53em Georgia}
+.bigPrint{max-width:100%;width:min(37vw,40dvh);aspect-ratio:2/3;margin:auto;transform:rotate(-3deg);font-size:min(4vw,5dvh)}
+.bigPrint img{object-fit:contain}
+.printGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px auto}
+.printGrid img{width:100%;height:clamp(72px,12vh,140px);object-fit:cover}
+.printGrid .active{outline:3px solid var(--lime)}
+.eraNav,.extras,.picklist,.lightbox .choices{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}
+:is(.extras,.eraNav,.picklist,.ostList,#newStop) button,.clip{border:1px solid #ffffff50;font:bold .85rem var(--mono);padding:11px 14px;text-decoration:none}
+.clip{display:inline-flex;align-items:center;gap:10px}
+.clip svg,.ostList svg{width:18px;height:18px;flex-shrink:0}
+:is(.eraNav,.extras,.ostList) button.active,.clip:hover{background:#aaff22;color:#001c34}
+.actionShot{position:relative;background:radial-gradient(#00427a,#001125);overflow:hidden}
+.actionShot img{display:block;width:100%;height:min(49dvh,490px);object-fit:contain}
+.actionShot b{position:absolute;bottom:-.2em;left:.12em;font:italic 6rem Teko;color:#9bff00;text-shadow:4px 4px #032140}
+.scoreline,.ringCaption{display:flex;align-items:center;gap:24px;margin:24px 0}
+.scoreline{font:14px/1.4 var(--mono);border-top:1px solid #ffffff4d;padding-top:16px}
+.scoreline strong,.ringCaption strong{font:normal clamp(3rem,7vw,6rem)/1 Teko;white-space:nowrap;color:var(--lime)}
+.clip.bam{position:relative;display:flex;justify-content:center;transform:rotate(-4deg) skew(-7deg);margin:26px 0;border:none;background:repeating-conic-gradient(from 25deg at 45% 56%,#00203f 0 3deg,#13558b 3.2deg 4deg,#071931 4.2deg 8deg);box-shadow:5px 5px #83ff00;padding:12px 0 20px;color:#a6ff00}
+.bam span{font:normal clamp(1.45rem,3vw,3rem)/1.2 Paint;text-transform:uppercase;letter-spacing:-.06em;text-shadow:2px 3px 0 #01112d,4px 5px #2583ff,6px 6px #001627}
+.bam:hover span{color:white;transform:scale(1.06)}
+@media(prefers-reduced-motion:no-preference){
+ .bam span{animation:impact .48s cubic-bezier(.15,.83,.3,1.35)}
+ @keyframes impact{from{transform:translateX(-20%) scale(.1) rotate(15deg);opacity:0}70%{transform:scale(1.12) rotate(-6deg)}}
+ .wideStill,.actionShot img,.ostArt{animation:develop .45s ease-out}
+ .lightbox img{animation:develop 1.4s ease}
+ @keyframes develop{from{opacity:.12;filter:blur(6px)}}
+}
+.ringBox{position:relative;display:flex;background:#03070a;isolation:isolate}
+.ringBox img{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.ringBox button{width:33.333%;aspect-ratio: .833;align-items:end;padding-bottom:3%;font:normal clamp(1.5rem,4vw,3rem)/1 Teko;text-shadow:2px 2px 5px #000;border-bottom:3px solid transparent}
+.ringBox button.active,.ringBox button:hover{border-color:var(--lime);color:var(--lime);background:linear-gradient(transparent 65%,#00182dac)}
+.ringCaption{justify-content:space-between}
+.director{--tone:#6dbdff;background:linear-gradient(120deg,#03427355,transparent 70%);padding:3%}
+.director.summer{--tone:#ffd396;background:linear-gradient(135deg,#dc613535,transparent)}
+#page .director .tape{background:var(--tone)}
+.director h3{margin:24px 0 10px;color:var(--tone)}
+.wideStill{width:100%;aspect-ratio:1.55;object-fit:cover}
+.director blockquote,.cycle{font:italic 1.3rem/1.4 Georgia;color:var(--tone);margin:24px 0 0}
+.sky{padding:3%;background:radial-gradient(ellipse at 75% 15%,color-mix(in srgb,var(--glow) 28%,transparent),transparent 55%)}
+.lightbox,.sky .cols>div{min-width:0}
+.lightbox>button,.lightbox img{width:100%;display:block}
+.lightbox img{height:min(46vh,440px);object-fit:contain;box-shadow:0 10px 60px color-mix(in srgb,var(--glow) 25%,transparent)}
+.lightbox .choices{justify-content:space-between}
+#tour{margin-top:24px}
+.tourGrid,.wishlist{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:12px 0}
+.tourGrid label{display:flex;align-items:center;gap:10px;border-top:1px solid #ffffff35;padding:12px 0;cursor:pointer;font:14px/1.45 var(--mono)}
+.tourGrid label:has(:checked){color:var(--lime)}
+.tourGrid input{accent-color:var(--lime);width:20px;height:20px;flex-shrink:0}
+#newStop{display:flex;gap:8px;margin:16px 0}
+#newStop input{min-width:0;padding:10px;background:#0004;border:1px solid #fff4}
+.ostArt{width:100%;aspect-ratio:1;object-fit:cover;box-shadow:7px 7px #da4c88;transform:rotate(-2deg)}
+#ostDeck audio{width:100%;display:block;margin:20px 0}
+.ostList{display:grid;gap:6px}
+.ostList button{justify-content:flex-start;text-align:left}
+.wishlist section{padding:20px 0;border-top:1px solid #fff4}
+.wishlist h3{color:var(--lime)}
+.wishlist p{font-size:1rem;margin:6px 0}
+@media(max-width:760px){
+ :is(.director,.sky) .cols,.cols:is(.hawks,.ost,.posters),.tourGrid,.wishlist{grid-template-columns:1fr;gap:14px}
+ .ringCaption{display:block}.ringCaption strong{display:block;margin-top:12px}
+ .actionShot img,.lightbox img{max-height:34vh}
+ .ostArt,.bigPrint{width:min(65vw,31dvh);margin:12px auto}
+ .bigPrint{font-size:6vw}
+ #newStop{flex-wrap:wrap}
+ .sky,.director{padding:0}
+ #page .sky .tape,#page .director .tape{font-size:.77rem}
+}
+
+
+#unlock[hidden]{display:none}
+#unlock{position:fixed;bottom:15%;right:var(--edge);background:var(--lime);color:var(--black);padding:13px 20px;z-index:7;font:bold 16px var(--mono);transform:rotate(-2deg);box-shadow:4px 5px #0009}
+.fabricPhoto{display:block;width:100%;aspect-ratio:1;background-image:url(media/shirts.png);background-size:400% 200%;background-repeat:no-repeat;cursor:zoom-in;transition:transform .4s}
+.fabricPhoto.closer{transform:scale(1.7);cursor:zoom-out}
+.jersey:has(.fabricPhoto){overflow:hidden}
+.kitStage:has(.fabricPhoto){background:#0d0b0b}
+.kitStage:has(.fabricPhoto):before{display:none}
+#remix{background:var(--lime);color:#071020}
+#remix svg{width:18px;height:18px}
+.sticker{position:relative;transform:rotate(-4deg);margin:7% auto;width:87%}
+.sticker img{display:block;width:100%;box-shadow:7px 7px #f75381}
+.sticker strong{position:absolute;bottom:-6%;right:-6%;background:#fd568b;color:#101121;transform:rotate(-7deg);font:clamp(24px,4vw,48px) Paint;padding:0 12px}
+.rack{margin-top:20px}
+.rack .choices button{font-size:.8rem;padding:8px}
+.shelf96{display:flex;align-items:end;overflow-x:auto;border-bottom:10px solid #79503a;padding:20px 4px 0;background:linear-gradient(transparent,#100a08)}
+.shelf96 button{writing-mode:vertical-rl;transform:rotate(180deg);height:194px;min-width:40px;flex:1;background:linear-gradient(90deg,#0004,transparent 15% 80%,#0004),#275877;color:#fff4d2;padding:10px 4px;font:bold .85rem Georgia;position:relative;transition:.25s}
+.shelf96 button:nth-child(3n){height:210px;background-color:#86272a}
+.shelf96 button:nth-child(3n+2){height:180px;background-color:#dbc27f;color:#28180e}
+.shelf96 button:nth-child(4n){background-color:#134b3d;color:#fff}
+.shelf96 button:is(:hover,.active){transform:translateY(-13px) rotate(180deg);box-shadow:0 -4px var(--lime)}
+.bookcard{background:#ffefd2;color:#292522;padding:18px;font:1rem/1.35 Georgia}
+.bookcard h3{margin:8px 0;line-height:1}
+.bookcard small{font:bold .84rem var(--mono)}
+
+
+/* Tirage Dorohedoro au-dessus du poste, derrière les cassettes et le chat. */
+.doroWall{
+ position:absolute;z-index:2;left:30.3%;top:.15%;width:18%;height:35.3%;
+ display:block;transform:rotate(1.35deg);filter:drop-shadow(-3px 4px 4px #000a);
+ clip-path:polygon(0 0,100% 0,100% 84%,96.5% 84%,95% 89%,92% 91%,92% 94%,73% 94%,72% 91%,66% 91%,65% 94%,41% 94%,41% 98%,37% 98%,37% 100%,0 100%)
+}
+.doroPaper{position:absolute;inset:0;display:block;overflow:hidden;background:#321125}
+.doroPaper img{
+ display:block;width:100%;height:146%;object-fit:cover;object-position:50% 15%;
+ filter:saturate(1.45) contrast(1.09) brightness(1.07)
+}
+.doroPaper:after{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(92deg,#0002,transparent 48%,#ffe8cd1c 49%,#0001 50%,transparent 53%),
+ linear-gradient(177deg,transparent 46%,#fff2 47%,#21131225 48%,transparent 50%,transparent 91%,#14081966);
+ box-shadow:inset 0 0 1px 1px #ffefbf52;mix-blend-mode:hard-light
+}
+.doroWall:before,.doroWall:after{
+ content:"";position:absolute;z-index:1;top:3%;width:19%;height:5.7%;background:#dfc7959c;box-shadow:0 1px 2px #0005
+}
+.doroWall:before{left:-3%;transform:rotate(-30deg)}
+.doroWall:after{right:-2%;transform:rotate(27deg)}
+.doroWall:focus-visible .doroPaper{outline:4px solid var(--lime);outline-offset:-6px}
