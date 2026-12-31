@@ -93,6 +93,7 @@ export const sound = {
     if (type === 'feu') { const p = t + .95; k.osc('sine', 70, p, .004, 1.1, .8).frequency.exponentialRampToValueAtTime(28, p + .7); k.hiss(p, .9, .35, 'lowpass', 700); for (let i = 0; i < 26; i++) k.hiss(p + .5 + Math.random() * 1.6, .012, Math.random() * .14, 'highpass', 3000) }
     if (type === 'choc') { k.kick(t, 1.4, .7); k.hiss(t, .28, .8, 'lowpass', 1300); k.hiss(t, .06, .6, 'bandpass', 2600) }
     if (type === 'tic') k.hiss(t, .018, .5, 'bandpass', 2300, 3)
+    if (type === 'papier') for (let i = 0; i < 9; i++) k.hiss(t + i * .028 + Math.random() * .02, .05, .16 + Math.random() * .22, 'bandpass', 1700 + Math.random() * 2600, 1.2)
     if (type === 'encre') k.hiss(t, .10, .35, 'bandpass', 500 + Math.random() * 900, 4)
   },
 }
