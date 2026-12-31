@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Génération 96’s</title>
-<meta name="claude:search" content="Site personnel d’Ilyas Mhindat, construit comme une cassette à deux faces. On défile à travers huit pièces interactives (lumière, mer, bande vidéo, mur d’images, disque, encre, impact, foule), puis on retourne tout le site d’un demi-tour. Chaque pièce ouvre une page de collage : lettres arrachées, papier froissé, couleurs vives.">
+<meta name="claude:search" content="Site personnel d’Ilyas Mhindat, construit comme une cassette à deux faces. On défile à travers huit pièces interactives (lumière, mer, bande vidéo, mur d’images, disque, encre, impact, foule), puis on retourne tout le site d’un demi-tour. Chaque pièce ouvre une page de collage : lettres arrachées, photos découpées, papier froissé. Une vitrine de projets défile ensuite comme une pellicule, de 2015 à 2027.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Génération 96’s, par Ilyas Mhindat. Un site à deux faces, comme une cassette. Tourne 96 d’un demi-tour, on lit encore 96.">
 <meta name="theme-color" content="#ff2e8a">
@@ -11,6 +11,7 @@
 <link rel="preload" href="papier/generation.webp" as="image">
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vitrine.css">
 </head>
 <body>
 <canvas id="toile" aria-hidden="true"></canvas>
@@ -30,7 +31,7 @@
     </svg>
     <span>Retourner</span>
   </button>
-  <nav><button id="son" aria-pressed="false">Son</button><button id="ouvre">Livret</button></nav>
+  <nav><button data-projets>Projets</button><button id="son" aria-pressed="false">Son</button><button id="ouvre">Livret</button></nav>
 </header>
 
 <div id="enseigne" aria-hidden="true"></div><div id="s" aria-hidden="true"></div>
@@ -47,7 +48,7 @@
     <div id="affiche" aria-hidden="true"></div>
     <div id="pour" aria-hidden="true"></div>
   </section>
-  <div class="suite"><button data-flip>Retourner la cassette</button><a href="../index.html">Entrer dans la Chambre 96</a></div>
+  <div class="suite"><button data-projets class="premier">Voir mes projets</button><button data-flip>Retourner la cassette</button><a href="../index.html">Entrer dans la Chambre 96</a></div>
 </div>
 
 <dialog id="page" aria-labelledby="pt">
@@ -57,9 +58,21 @@
   <nav class="reel" aria-label="Les huit pages"><div><span class="combien"></span><div class="piste"></div><button type="button" data-pas="-1" aria-label="Page précédente">←</button><button type="button" data-pas="1" aria-label="Page suivante">→</button></div></nav>
 </dialog>
 
+<dialog id="projets" aria-label="Projets">
+  <div class="pellicule" aria-hidden="true"></div>
+  <div class="barre"><button class="ferme" type="button">Revenir à 96’s</button></div>
+  <div class="corps"></div>
+</dialog>
+<dialog id="projet" aria-labelledby="prt">
+  <div class="pellicule" aria-hidden="true"></div>
+  <div class="barre"><button class="ferme" type="button">Fermer</button></div>
+  <div class="corps"></div>
+</dialog>
+
 <dialog id="livret" aria-labelledby="lt">
   <form method="dialog"><h1 id="lt">Génération 96’s</h1><button aria-label="Fermer le livret">Fermer</button></form>
   <ol id="rayon"></ol>
+  <button id="vers-projets" data-projets><strong>Projets</strong><small>2015-2027. Affiches, livres, festivals, IMStyle, sites</small></button>
   <footer>
     <p>Je suis né en 1996. J’ai étudié la communication graphique et visuelle et le design d’innovation sociale à Saint-Luc, à Bruxelles. Aujourd’hui, je travaille en éducation permanente au CIEP Brabant wallon.</p>
     <p>Les huit pièces et les deux musiques sont calculées en direct par ton navigateur. Les lettres et les papiers ont été fabriqués pour ce site. Les photos ont été découpées et retirées en argentique, à gros grain. Elles appartiennent à leurs auteurs. Tes gestes ne quittent pas ta machine.</p>

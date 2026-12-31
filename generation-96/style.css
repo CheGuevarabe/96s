@@ -218,3 +218,7 @@ header nav button:hover,.nom:hover,#son[aria-pressed=true]{background-size:100% 
 @media(pointer:coarse){.libre{touch-action:pan-y}}
 .feuillet.colle{position:sticky;top:0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+#vers-projets{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 3vw;width:100%;padding:clamp(18px,2.4vw,44px) var(--g);text-align:left;background:var(--os);color:var(--n)}#vers-projets strong{font:400 clamp(64px,15vw,290px)/.95 Anton,sans-serif;text-transform:uppercase}#vers-projets small{max-width:19em;font:400 clamp(16px,1.3vw,22px)/1.35 Elite,monospace}#vers-projets:hover{background:#ff3b2a}
+#fin .premier{background:#ff3b2a}
+@media(max-width:760px){#vers-projets{grid-template-columns:minmax(0,1fr)}header nav{flex-wrap:wrap;justify-content:flex-end;gap:0 16px;max-width:140px}}
+html:not(.a-projets) [data-projets]{display:none!important}

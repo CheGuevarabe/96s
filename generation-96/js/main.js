@@ -18,6 +18,10 @@ const PI = Math.PI
 // Livret : il existe même sans WebGL
 const duree = s => s < 60 ? Math.round(s) + ' secondes' : Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0')
 const livret = $('#livret'), charge = $('#charge')
+// La seconde partie se charge quand on la demande
+const dP = $('#projets'), projets = id => import('./vitrine.js').then(v => id ? v.projet(id) : v.vitrine()).catch(e => console.error(e))
+import('./projets.js').then(() => root.classList.add('a-projets')).catch(() => {}) // sans la liste des projets, les boutons restent cachés
+document.addEventListener('click', e => { if (!e.target.closest('[data-projets]')) return; if (livret.open && G) livret.close(); projets() })
 PIECES.forEach((p, i) => { const li = document.createElement('li'), b = el('button'); b.type = 'button'; b.dataset.va = p.id; b.style.cssText = `--a:${p.a};--i:${i}`; b.append(el('i', '', String(i + 1).padStart(2, '0')), el('strong', '', p.titre), el('small', '', p.apres), el('span', 'v')); li.append(b); $('#rayon').append(li) })
 livret.addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (!b) return; if (G) livret.close(); ouvre(b.dataset.va) })
 new ResizeObserver(() => { const h = $('#lt'), l = $('#livret').clientWidth - 2 * parseFloat(getComputedStyle(h.parentNode).paddingLeft); if (l < 100) return; const pt = innerWidth < 760, m = mot('generation', pt ? l * .74 : l * .80, 400, pt ? [5, 5, 4] : [14], { sel: 4 }); m.boite.setAttribute('aria-hidden', 'true'); h.setAttribute('aria-label', 'Génération 96’s'); h.replaceChildren(m.boite) }).observe($('#livret'))
@@ -365,7 +369,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     requestAnimationFrame(frame)
     const real = (now - last) / 1000; last = now; if (real > 1) return
     dt = clamp(real, .001, .05); T += dt * (calm ? .25 : 1); still += real
-    if (livret.open || ouvert()) return
+    if (livret.open || ouvert() || dP.open) return
     // finesse adaptée à la machine
     if (!params.has('q') && frames++ > 50) { slow = lerp(slow, real, .04); if (slow > .026 && q > .55 && frames > 100) { q *= .82; frames = 0; slow = .016; resize() } }
     const ease = 1 - Math.exp(-dt * (drag ? 14 : 5)); m.x = lerp(m.x, m.tx, ease); m.y = lerp(m.y, m.ty, ease); kickS = lerp(kickS, sound.kick(), .4)
@@ -394,4 +398,5 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
   requestAnimationFrame(t => { last = t; requestAnimationFrame(frame) })
   chg.avance(1); await chg.fini; intro = T || .001; setTimeout(() => sound.musique(), 1500)
   if (lien) ouvre(lien.id, false)
+  const h = location.hash.match(/^#projet(?:s|-(.+))$/); if (h) projets(h[1])
 }
