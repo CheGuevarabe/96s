@@ -5,6 +5,9 @@ import ROWS from './mur.js'
 import { crowd } from './crowd.js'
 import { sound, mix } from './audio.js'
 import * as papier from './paper.js'
+import { mot, tremble, el, base } from './colle.js'
+import { chargement } from './charge.js'
+import { ouvre, ouvert, PIECES } from './dossier.js'
 
 const $ = q => document.querySelector(q), root = document.documentElement
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x) }
@@ -14,37 +17,25 @@ const PI = Math.PI
 
 // Livret : il existe même sans WebGL
 const duree = s => s < 60 ? Math.round(s) + ' secondes' : Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0')
-FACES.forEach((f, k) => {
-  const ol = $(k ? '.faces .b ol' : '.faces .a ol')
-  for (const p of f.pieces) {
-    const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small'), t = document.createElement('p')
-    b.type = 'button'; b.textContent = p.titre; b.dataset.va = p.id; s.textContent = p.apres
-    t.textContent = p.lignes.filter(l => l[0] !== '[').join(' ').replace(', depuis {duree}', '')
-    li.append(b, s, t); ol.append(li)
-  }
-})
-
-// Le papier et les lettres découpées
-const polices = papier.pret().then(() => {
-  root.style.setProperty('--kraft', `url(${papier.kraft()})`)
-  const h = $('#lt'), pose = () => { const l = $('#livret').clientWidth - 2 * parseFloat(getComputedStyle(h.parentNode).paddingLeft); if (l < 100) return; const m = papier.mot('Nonante-six', innerWidth < 760 ? l : l * .84, 260, innerWidth < 760 ? 2 : 1, 5); m.boite.setAttribute('aria-hidden', 'true'); h.setAttribute('aria-label', 'Nonante-six'); h.replaceChildren(m.boite) }
-  new ResizeObserver(pose).observe($('#livret'))
-})
+const livret = $('#livret'), charge = $('#charge')
+PIECES.forEach((p, i) => { const li = document.createElement('li'), b = el('button'); b.type = 'button'; b.dataset.va = p.id; b.style.cssText = `--a:${p.a};--i:${i}`; b.append(el('i', '', String(i + 1).padStart(2, '0')), el('strong', '', p.titre), el('small', '', p.apres), el('span', 'v')); li.append(b); $('#rayon').append(li) })
+livret.addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (!b) return; if (G) livret.close(); ouvre(b.dataset.va) })
+new ResizeObserver(() => { const h = $('#lt'), l = $('#livret').clientWidth - 2 * parseFloat(getComputedStyle(h.parentNode).paddingLeft); if (l < 100) return; const pt = innerWidth < 760, m = mot('generation', pt ? l * .74 : l * .80, 400, pt ? [5, 5, 4] : [14], { sel: 4 }); m.boite.setAttribute('aria-hidden', 'true'); h.setAttribute('aria-label', 'Génération 96’s'); h.replaceChildren(m.boite) }).observe($('#livret'))
+const polices = papier.pret()
 const canvas = $('#toile'), G = engine(canvas)
-if (!G) { root.classList.add('sansgl'); $('#livret').show?.() }
-else boot(G).catch(e => { console.error(e); root.classList.add('sansgl'); $('#livret').setAttribute('open', '') })
+if (!G) { root.classList.add('sansgl'); charge.remove(); livret.show?.() }
+else boot(G).catch(e => { console.error(e); root.classList.add('sansgl'); charge.remove(); livret.setAttribute('open', '') })
 
 async function boot({ gl, program, target, texture, mip, use, draw, vao, share }) {
   const params = new URLSearchParams(location.search)
-  // ── Chargement : de 00 à 96, au rythme réel de la préparation
-  const charge = $('#charge'), num = charge.querySelector('b'); let done = 0, lettres = false
+  // ── Chargement : on déchire la pile au rythme réel de la préparation
+  const chg = chargement(charge, sound); let done = 0
   const prog = {}
   const pause = () => new Promise(r => setTimeout(r, 0))
   const list = [['hero', S.HERO], ['lumiere', S.LUMIERE], ['rivage', S.RIVAGE], ['feux', S.FEUX_F, S.FEUX_V], ['rembobine', S.REMBOBINE], ['mur', S.MUR], ['six-step', S.SIXSTEP], ['sim', S.ENCRE_SIM], ['encre', S.ENCRE], ['impact', S.IMPACT], ['aube', S.AUBE], ['gens', S.GENS_F, S.GENS_V], ['passe', S.PASSE], ['fin', S.FIN]]
   const total = list.length + 4
-  const step = () => { done++; compte(Math.round(done / total * 96)) }
-  const compte = v => { const t = String(v).padStart(2, '0'); if (!lettres) return; const n = papier.mot(t, Math.min(innerWidth * .62, innerHeight * .95), innerHeight * .6, 1, done); n.boite.style.width = 'max-content'; const w = n.pieces.reduce((a, p) => Math.max(a, parseFloat(p.el.style.left) + parseFloat(p.el.style.width)), 0); n.boite.style.width = w + 'px'; num.replaceChildren(n.boite) }
-  await Promise.all([polices, document.fonts.load('100px Dela', '混沌花火'), document.fonts.load('500 20px Instrument')]).catch(() => {}); lettres = true; step()
+  const step = () => chg.avance(++done / total)
+  await Promise.all([polices, document.fonts.load('100px Dela', '混沌花火'), document.fonts.load('500 20px Instrument')]).catch(() => {}); step()
   for (const [n, f, v] of list) { prog[n] = v ? program(f, v) : program(f); step(); await pause() }
 
   // ── Textures dessinées
@@ -53,7 +44,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
   const [numC, nx] = cv(1024, 512); nx.fillStyle = '#000'; nx.fillRect(0, 0, 1024, 512); nx.fillStyle = '#fff'; fit(nx, '3', 270, 256, 440, 440, 'Alfa'); fit(nx, '1', 770, 256, 300, 440, 'Alfa')
   const tNum = texture(numC, { mips: true, mode: gl.CLAMP_TO_EDGE })
   const [wc, wx] = cv(4096, 768); wx.fillStyle = '#000'; wx.fillRect(0, 0, 4096, 768); wx.fillStyle = '#fff'
-  const words = ['TOPROCK • SIX-STEP • FREEZE • ', 'NINETY • WINDMILL • HEADSPIN • ', 'OLLIE • KICKFLIP • MANUAL • NOSEGRIND • ', 'QUATRE-VINGT-SEIZE • NONANTE-SIX • ', 'MUGEN BOUGE COMME S’IL DANSAIT SUR LE BITUME • ', 'REMBOBINE • À RAS DU BITUME • ÇA SE DANSE • TOUTE LA JOURNÉE DEHORS • ']
+  const words = ['TOPROCK • SIX-STEP • FREEZE • ', 'NINETY • WINDMILL • HEADSPIN • ', 'OLLIE • KICKFLIP • MANUAL • NOSEGRIND • ', 'GÉNÉRATION 96’S • NÉ EN 1996 • ', 'MUGEN BOUGE COMME S’IL DANSAIT SUR LE BITUME • ', 'REMBOBINE • À RAS DU BITUME • ÇA SE DANSE • TOUTE LA JOURNÉE DEHORS • ']
   words.forEach((t, i) => { wx.save(); wx.font = '122px Alfa'; wx.translate(0, i * 128 + 111); wx.scale(4096 / wx.measureText(t).width, 1.02); wx.beginPath(); wx.rect(0, -109, 9999, 124); wx.clip(); wx.fillText(t, 0, 0); wx.restore() })
   const tWords = texture(wc, { mips: true })
   const tTrace = texture(null, { mode: gl.CLAMP_TO_EDGE }), [trC, tr] = cv(1024, 576), tSrc = texture(null, { mode: gl.CLAMP_TO_EDGE })
@@ -88,7 +79,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     const [c, x] = cv(A > 1 ? 1024 : 1024 * A, A > 1 ? 1024 / A : 1024); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'
     const u = A > 1 ? c.height * .54 : c.width * .72
     ;[...'混沌'].forEach((g, i) => A > 1 ? fit(x, g, c.width * (.5 + (i - .5) * .40), c.height * .47, u, u, 'Dela') : fit(x, g, c.width * .5, c.height * (.31 + i * .31), u, u * .8, 'Dela'))
-    tSrc.set(c); titres.clear(); cur = undefined; dernier = null; coupe()
+    tSrc.set(c); titres.clear(); cur = undefined; dernier = null; coupe(); enseigne()
     if (keep) { scrollTo(0, keep * MAX * vh); y = keep * MAX }
   }
 
@@ -197,7 +188,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     const { i, p, tr } = at(yy), P = FACES[f].pieces
     if (i === 0 || i === 5) {
       const enter = i === 0, nine = enter ? f === 0 : f === 1 // face A : on entre par le 9, on sort par le 6
-      const D1 = !enter && f === 1 && port ? D0 * 1.55 : D0, lift = !enter && f === 1 ? (port ? 2.25 : .34) : port ? .30 : .20 // la fin laisse la place au texte
+      const D1 = !enter && f === 1 && port ? D0 * 1.55 : D0, lift = !enter && f === 1 ? (port ? 2.25 : .34) : port ? -.12 : -.04 // la fin laisse la place au texte
       let d = enter ? smooth(.0, 1, clamp((p - .30) / .70)) : 1 - smooth(0, 1, clamp(p * LEN[5] / .95)), DZ = D1 * (DE / D1) ** d, k = 1 - (DZ - DE) / (D1 - DE), s = nine ? 1 : -1
       const id9 = nine ? (enter ? P[0].id : P[3].id) : FACES[1 - f].pieces[0].id, id6 = nine ? FACES[1 - f].pieces[0].id : (enter ? P[0].id : P[3].id)
       const pp = enter ? 0 : 1, big = d > .5
@@ -213,40 +204,48 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     scenes[P[i - 1].id](F.x, p); warm(P[i].id); scenes[P[i].id](F.y, 0); mip(F.y)
     draw(prog.passe, { M: M(), T, A: F.x, B: F.y, K0: tr, KIND: (i + f) % 3 }, out)
   }
-  // Part de photocopie rouge et noire, selon l'endroit de la face B
-  const duo = (f, yy) => { if (!f) return 0; const { i, p, tr } = at(yy); return i === 0 ? 1 - smooth(.72, .98, p) : i > 3 ? 1 : i === 3 ? smooth(.35, .75, tr) : 0 }
-  const LIGHT = { lumiere: [1, .50, .30], mur: [.95, .55, .48], 'six-step': [1, .22, .08], foule: [.95, .95, .95] }
+  // Part de photocopie, et ses deux encres, selon l'endroit de la face B
+  const duo = (f, yy) => { if (!f) return 0; const { i, p } = at(yy); return i === 0 ? 1 - smooth(.72, .98, p) : i === 5 ? smooth(.0, .25, p) : 0 }
+  const encres = (f, yy) => yy < 3 ? [[.17, .27, 1.], [.62, 1., .84]] : [[1., .30, .62], [.98, .93, .84]]
+  const LIGHT = { lumiere: [1, .50, .30], mur: [.74, .55, 1], 'six-step': [.30, .95, .72], foule: [.95, .93, .86] }
   const warmAt = {}; function warm(id) { if (warmAt[id] !== T) { warmAt[id] = T; live(id, 0) } }
 
   // ── Titres et sous-titres
-  // Face A : des lettres découpées. Face B : une affiche, gros titre jaune coupé par le papier noir.
-  const title = $('#titre'), tb = title.querySelector('div'), ts = title.querySelector('small'), sous = $('#sous'), dit = $('#dit'), haut = $('#haut'), fin = $('#fin'), osd = $('#osd'); let cur = null, line = '', actif = null, dernier = null
+  // Des lettres arrachées, claquées une par une sur l'image
+  const title = $('#titre'), tb = title.querySelector('div'), ts = title.querySelector('small'), sous = $('#sous'), dit = $('#dit'), fin = $('#fin'), osd = $('#osd'), entre = $('#entre'); let cur = null, line = '', actif = null, dernier = null
   const titres = new Map(), marge = () => parseFloat(getComputedStyle(title).getPropertyValue('--m')) || 24
   function coupe() {
-    haut.replaceChildren(papier.dechire(W, 118, { bas: true, sel: 8 })); const n = $('#noir'); n.querySelector('canvas')?.remove(); n.prepend(papier.dechire(W, 420, { sel: 4 }))
-    const f = $('#affiche'); if (f) { const l = Math.min(W - 2 * marge(), W * (port ? .92 : .46)), m = papier.mot('Trivières', l, 200, 1, 3); f.replaceChildren(m.boite); $('#pour').replaceChildren(papier.bande('Pour filmer les gens de Trivières', Math.min(l / 13.9, 40), 'jaune')) }
+    const n = $('#noir'); n.querySelector('canvas')?.remove(); n.prepend(papier.dechire(W, 420, { sel: 4, fond: '#131110' }))
+    const l = Math.min(W - 2 * marge(), W * (port ? .92 : .50)), m = mot('trivieres', l, 260, [9]); $('#affiche').replaceChildren(m.boite); $('#pour').replaceChildren(papier.bande('Pour filmer les gens de Trivières', Math.min(l / 13.9, 40), 'os'))
   }
-  function titre(pc, f) {
+  // GÉNÉRATION, puis le monument sert de 96, puis ’S
+  const ens = $('#enseigne'), es = $('#s'); let gen = null
+  function enseigne() {
+    const D = D0 - .36, X = x => 50 + x / D * 1.6 / A * 50, Y = v => 50 - v / D * 1.6 * 50, lift = port ? -.12 : -.04
+    gen = mot('generation', W * (port ? .92 : Math.min(.70, 1.15 / A)), H * (port ? .165 : .22), port ? [5, 5] : [10]); ens.replaceChildren(gen.boite)
+    const t = mot('generation', W * .3, H * (port ? .11 : .20), [2], { de: 12, fond: false }); es.replaceChildren(t.boite); es.style.left = (port ? 62 : X(1.86)) + '%'; es.style.top = (port ? Y(-2.3 + lift) : Y(.72 + lift)) + '%'
+    gen.pieces.push(...t.pieces); chg.vise(X(C9[0]), Y(C9[1] + lift))
+  }
+  function titre(pc) {
     if (titres.has(pc.id)) return titres.get(pc.id)
-    const o = { f, boite: null, pieces: [] }, T = pc.titre.toUpperCase()
-    if (!f) { const m = papier.mot(T, W - 2 * marge(), Math.min(H * .40, W * .5), port ? 2 : 1); Object.assign(o, m) }
-    else {
-      const rangs = port ? { 'six-step': ['SIX-', 'STEP'], encre: ['EN', 'CRE'], impact: ['IM', 'PACT'], foule: ['LA', 'FOULE'] }[pc.id] : [T], d = document.createElement('div'); let h = 0
-      const x = document.createElement('canvas').getContext('2d'); x.font = '100px Alfa'
-      for (const t of rangs) { const b = document.createElement('b'), fs = Math.min(W * 1.03 / x.measureText(t).width * 100, port ? H * .27 : H * .62), w = x.measureText(t).width * fs / 100; b.textContent = t; b.style.cssText = `font-size:${fs}px;height:${fs * (port ? .81 : .76)}px;line-height:${fs * .76}px;transform:scaleX(${W * 1.025 / w})`; d.append(b); h += fs * (port ? .81 : .76) }
-      o.boite = d; o.h = h
-    }
-    const px = clamp(W * .0145, 15, 24); o.apres = papier.lignes(pc.apres, px, W * .8, f ? 'Alfa' : 'Elite').map((l, i) => papier.bande(l, px, f ? 'noir' : 'os', f ? 'Alfa' : 'Elite', i))
-    titres.set(pc.id, o); return o
+    const o = mot(pc.id, (W - 2 * marge()) * (port ? 1 : .94), port ? H * .36 : H * .46, pc.rangs[+port]), px = clamp(W * .0145, 15, 24)
+    o.apres = papier.lignes(pc.apres, px, W * .8, 'Elite').map((l, i) => papier.bande(l, px, 'os', 'Elite', i)); titres.set(pc.id, o); return o
   }
-  // Les phrases. Face A : des bandes jaunes. Face B : le bas de page noir.
+  // Claquer (e : 0 à 1) puis arracher (x : 0 à 1)
+  function anime(o, e, x) {
+    const n = o.pieces.length; o.pieces.forEach((q, i) => {
+      const a = smooth(i / n * .55, i / n * .55 + .40, e), z = smooth(i / n * .45, i / n * .45 + .55, x), u = 1 - a
+      q.el.style.opacity = calm ? e * (1 - x) : clamp(a * 5); q.el.style.transform = calm ? `rotate(${q.rot}deg)` : `translate(${(q.dx * 60 * u + q.dx * W * .12 * z).toFixed(1)}px,${(-q.dy * 90 * u - q.dy * (o.h + H * .6) * z * z).toFixed(1)}px) rotate(${(q.rot + tremble(i, T) + q.dr * u * .6 + q.dr * 1.6 * z).toFixed(2)}deg) scale(${(1 + .7 * u).toFixed(3)})` })
+    o.boite.querySelectorAll('.dos').forEach(d => d.style.opacity = smooth(.5, .62, e) * (1 - smooth(.10, .24, x)))
+  }
+  // Les phrases. Face A : des bandes de papier. Face B : le bas de page noir.
   function say(t) {
     if (t === line) return; line = t; sous.classList.remove('vu'); $('#noir').classList.remove('vu'); clearTimeout(say.t)
     if (t) say.t = setTimeout(() => {
       const geste = t[0] === '[', txt = t.replace(/^\[|\]$/g, ''); dit.textContent = txt; root.classList.toggle('geste', geste)
       if (face) { const p = $('#noir p'); p.textContent = txt.replace(/-/g, '\u2060-\u2060'); $('#noir').classList.add('vu'); return }
       const px = clamp(Math.min(W * .0215, H * .040), 21, 38), l = papier.lignes(txt, px, Math.min(W - 2 * marge() - px * 1.4, px * 27))
-      sous.replaceChildren(...l.map((x, i) => { const s = document.createElement('span'); s.style.setProperty('--i', i); s.append(papier.bande(x, px, geste ? 'rouge' : 'jaune', 'Anton', i)); return s })); sous.offsetWidth; sous.classList.add('vu')
+      sous.replaceChildren(...l.map((x, i) => { const s = document.createElement('span'); s.style.setProperty('--i', i); s.append(papier.bande(x, px, geste ? cur?.a || '#ff4fa8' : 'os', 'Anton', i)); return s })); sous.offsetWidth; sous.classList.add('vu')
     }, 240)
   }
   const hms = s => { s = Math.max(0, s | 0); return `${s / 3600 | 0}:${String((s / 60 | 0) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` }
@@ -259,21 +258,21 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     const pc = piece(f, w.tr > .5 ? w.i + 1 : w.i), k = w.tr > .5 ? 0 : w.p
     if (pc !== cur) {
       cur = pc; actif = null
-      if (pc) { actif = titre(pc, f); title.className = f ? port ? 'b p' : 'b' : 'a'; if (dernier !== actif) { dernier = actif; tb.replaceChildren(actif.boite); ts.replaceChildren(...actif.apres) } sound.muffle(9000) }
+      root.classList.toggle('clair', pc?.id === 'foule')
+      if (pc) { root.style.setProperty('--a', pc.a); entre.querySelector('img').src = `${base}papier/o-${pc.objets[0]}.webp`; entre.querySelector('span').textContent = 'Ouvrir ' + pc.titre; entre.dataset.va = pc.id; actif = titre(pc); if (dernier !== actif) { dernier = actif; tb.replaceChildren(actif.boite); ts.replaceChildren(...actif.apres) } sound.muffle(9000) }
       canvas.style.setProperty('--main', { mur: 'grab', 'six-step': 'grab', rembobine: 'ew-resize', impact: 'crosshair', lumiere: 'pointer', encre: 'crosshair' }[pc?.id] || (pc ? 'default' : 'grab'))
       mix(pc ? pc.id : w.i === 0 ? 'entree' : 'sortie')
     }
+    entre.classList.toggle('vu', !!pc && !!seq && (w.tr ? w.tr < .3 : k > .06))
+    const ex = w.i === 0 ? smooth(.03, .26, w.p) : 1, vis = seq && ex < 1; ens.style.visibility = es.style.visibility = vis ? 'visible' : 'hidden'; if (vis) anime(gen, smooth(.2, 1.5, T - seq), ex)
     camescope(pc?.id === 'rembobine' && k > .40)
     if (pc) {
-      const e = smooth(-.01, .15, w.tr > .5 ? (w.tr - .5) * .05 : k), x = smooth(.32, .44, k); title.style.visibility = x < 1 && e > 0 ? 'visible' : 'hidden'; haut.classList.toggle('vu', !!f && x < .6)
+      const e = smooth(-.01, .15, w.tr > .5 ? (w.tr - .5) * .05 : k), x = smooth(.32, .44, k); title.style.visibility = x < 1 && e > 0 ? 'visible' : 'hidden'
       if (x < 1) {
-        if (f) { const h = actif.h * 1.1, yy = calm ? 0 : -h * (1 - smooth(0, .85, e)) - h * x * x; tb.style.transform = `translateY(${yy.toFixed(1)}px)`; tb.style.opacity = calm ? e * (1 - x) : 1 }
-        else { const n = actif.pieces.length; actif.pieces.forEach((q, i) => { // chaque lettre est claquée sur l'image, puis arrachée
-          const a = smooth(i / n * .55, i / n * .55 + .40, e), z = smooth(i / n * .45, i / n * .45 + .55, x), u = 1 - a
-          q.el.style.opacity = calm ? e * (1 - x) : clamp(a * 5); q.el.style.transform = calm ? `rotate(${q.rot}deg)` : `translate(${(q.dx * 60 * u + q.dx * W * .12 * z).toFixed(1)}px,${(-q.dy * 90 * u - q.dy * (actif.h + H * .5) * z * z).toFixed(1)}px) rotate(${(q.rot + q.dr * u * .6 + q.dr * 1.6 * z).toFixed(2)}deg) scale(${(1 + .7 * u).toFixed(3)})` }) }
+        anime(actif, e, x)
         ts.style.opacity = (smooth(.6, 1, e) * (1 - smooth(0, .4, x))).toFixed(3)
       }
-    } else { title.style.visibility = 'hidden'; haut.classList.remove('vu') }
+    } else { title.style.visibility = 'hidden'; }
     // lignes : chacune reste le temps de la lire
     let t = '', lines = w.i === 0 ? FACES[f].entree : w.i === 5 ? FACES[f].sortie : pc?.lignes
     if (lines?.length) {
@@ -288,6 +287,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     const end = f === 1 && w.i === 5 && w.p > .42; fin.classList.toggle('vu', end); fin.inert = !end
     root.classList.toggle('appel', w.i === 5 && w.p > .42)
   }
+  const teintes = (f, a, g, b) => { const [MA, HA] = encres(f, a), [MB, HB] = encres(g, b); return { MA, HA, MB, HB } }
   const cell = () => Math.max(1, canvas.height / 820)
   const reels = [...document.querySelectorAll('.bobine')]
   function tapeLogo(f, k) { // la bande passe d'une bobine à l'autre, à longueur constante
@@ -301,15 +301,16 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     if (flip) return
     const y1 = to ?? MAX - y; dir = twist < 0 ? -1 : twist > 0 ? 1 : dir
     flip = { from: face, y0: y, to: 1 - face, y1, t: 0, a0: twist, dir }; twist = 0
-    turns += dir; $('#logo svg').style.setProperty('--tour', turns * 180 + 'deg'); sound.tape(0); sound.fx('clac'); say(''); title.style.visibility = 'hidden'; haut.classList.remove('vu'); osd.classList.remove('vu'); sound.fx('papier'); fin.classList.remove('vu')
+    turns += dir; $('#logo svg').style.setProperty('--tour', turns * 180 + 'deg'); sound.tape(0); sound.fx('clac'); say(''); title.style.visibility = ens.style.visibility = es.style.visibility = 'hidden'; entre.classList.remove('vu'); osd.classList.remove('vu'); sound.fx('papier'); fin.classList.remove('vu')
   }
-  function landed() {
-    face = flip.to; y = flip.y1; scrollTo(0, y * vh); flip = null; cur = undefined; sound.face(face); sound.tape(1); sound.fx('clac', .8)
-    root.classList.toggle('nuit', !!face); $('#logo').setAttribute('aria-label', `Retourner la cassette vers la face ${face ? 'A' : 'B'}`); $('meta[name=theme-color]').content = face ? '#0a0607' : '#f0628a'; root.style.background = face ? '#0a0607' : '#f0628a'
+  function landed() { face = flip.to; const yy = flip.y1; flip = null; pose(yy); sound.fx('clac', .8) }
+  function pose(yy) {
+    y = yy; scrollTo(0, y * vh); cur = undefined; sound.face(face); sound.tape(1)
+    root.classList.toggle('nuit', !!face); $('#logo').setAttribute('aria-label', `Retourner la cassette vers la face ${face ? 'A' : 'B'}`); $('meta[name=theme-color]').content = face ? '#131110' : '#ff4fa8'; root.style.background = face ? '#131110' : '#ff4fa8'
   }
-  function go(id) {
+  function go(id, vite) {
     if (id === 'debut') { if (face) turn(1, 0); else scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); return }
-    for (let f = 0; f < 2; f++) { const i = FACES[f].pieces.findIndex(p => p.id === id); if (i < 0) continue; const to = START[i + 1] + LEN[i + 1] * .13; if (f !== face) turn(1, to); else { scrollTo(0, to * vh); y = to } }
+    for (let f = 0; f < 2; f++) { const i = FACES[f].pieces.findIndex(p => p.id === id); if (i < 0) continue; const to = START[i + 1] + LEN[i + 1] * .13; if (f !== face && vite) { face = f; turns++; $('#logo svg').style.setProperty('--tour', turns * 180 + 'deg'); pose(to) } else if (f !== face) turn(1, to); else { scrollTo(0, to * vh); y = to } }
   }
 
   // ── Gestes
@@ -351,9 +352,9 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
   $('#logo').onclick = () => turn(); $('[data-flip]').onclick = () => turn(1, 0)
   $('.nom').onclick = e => { e.preventDefault(); go('debut') }
   $('#son').onclick = async e => { const b = e.currentTarget; b.setAttribute('aria-pressed', !sound.on); const p = sound.toggle(); sound.face(face); await p }
-  const livret = $('#livret'); $('#ouvre').onclick = () => { livret.showModal(); livret.scrollTop = 0; root.classList.add('fige') }; livret.addEventListener('close', () => root.classList.remove('fige'))
-  livret.addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (b) { livret.close(); go(b.dataset.va) } })
-  addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id) go(id) })
+  $('#ouvre').onclick = () => { livret.showModal(); livret.scrollTop = 0; root.classList.add('fige') }; livret.addEventListener('close', () => root.classList.remove('fige'))
+  entre.onclick = () => ouvre(entre.dataset.va)
+  document.addEventListener('page', e => go(e.detail, true)) // la pièce suit la page ouverte
   addEventListener('resize', () => { if (touch && innerWidth === W && Math.abs(innerHeight - vh) < 140) return; resize() }) // la barre d'adresse mobile ne compte pas
   document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && sound.on) $('#son').click() })
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() })
@@ -364,7 +365,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     requestAnimationFrame(frame)
     const real = (now - last) / 1000; last = now; if (real > 1) return
     dt = clamp(real, .001, .05); T += dt * (calm ? .25 : 1); still += real
-    if (livret.open) return
+    if (livret.open || ouvert()) return
     // finesse adaptée à la machine
     if (!params.has('q') && frames++ > 50) { slow = lerp(slow, real, .04); if (slow > .026 && q > .55 && frames > 100) { q *= .82; frames = 0; slow = .016; resize() } }
     const ease = 1 - Math.exp(-dt * (drag ? 14 : 5)); m.x = lerp(m.x, m.tx, ease); m.y = lerp(m.y, m.ty, ease); kickS = lerp(kickS, sound.kick(), .4)
@@ -376,7 +377,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
       flip.t += dt / (calm ? .5 : 1.75); const t = clamp(flip.t), e = t < .5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2, mixb = calm ? smooth(.44, .56, t) : smooth(.26, .76, t), ang = calm ? 0 : lerp(flip.a0, PI * flip.dir, e)
       if (mixb < 1) { paint(flip.from, flip.y0, F.a); mip(F.a) }
       if (mixb > 0) { paint(flip.to, flip.y1, F.b); mip(F.b) }
-      draw(prog.fin, { M: M(), T, A: F.a, B: F.b, ANG: calm ? (mixb > .5 ? PI : 0) : ang, MIXB: calm ? (mixb > .5 ? 1 : 0) : mixb, GR: .05, LITE: 0, SPI: calm ? 0 : 1, CELL: cell(), SA: [flip.from, duo(flip.from, flip.y0)], SB: [flip.to, duo(flip.to, flip.y1)] }); tapeLogo(mixb > .5 ? flip.to : flip.from, (mixb > .5 ? flip.y1 : flip.y0) / MAX)
+      draw(prog.fin, { M: M(), T, A: F.a, B: F.b, ANG: calm ? (mixb > .5 ? PI : 0) : ang, MIXB: calm ? (mixb > .5 ? 1 : 0) : mixb, GR: .05, LITE: 0, SPI: calm ? 0 : 1, CELL: cell(), SA: [flip.from, duo(flip.from, flip.y0)], SB: [flip.to, duo(flip.to, flip.y1)], ...teintes(flip.from, flip.y0, flip.to, flip.y1) }); tapeLogo(mixb > .5 ? flip.to : flip.from, (mixb > .5 ? flip.y1 : flip.y0) / MAX)
       if (t >= 1) landed(); return
     }
     const ty = clamp(scrollY / vh, 0, MAX); y = calm ? ty : lerp(y, ty, 1 - Math.exp(-dt * 7)); if (Math.abs(y - ty) < .0005) y = ty
@@ -384,13 +385,13 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     if (!drag && twist) { twistV = lerp(twistV, -twist * 9, .2); twist += twistV * dt; if (Math.abs(twist) < .002) twist = 0 }
     if (pc) live(pc.id, w.p); if (pc?.id !== 'rivage') $('#kanji').classList.remove('vu')
     paint(face, y, F.a); mip(F.a)
-    draw(prog.fin, { M: M(), T, A: F.a, B: F.a, ANG: twist, MIXB: 0, GR: here.id === 'rembobine' ? .10 : .055, LITE: 0, SPI: calm ? 0 : 1, CELL: cell(), SA: [face, duo(face, y)], SB: [face, 0] })
+    draw(prog.fin, { M: M(), T, A: F.a, B: F.a, ANG: twist, MIXB: 0, GR: here.id === 'rembobine' ? .10 : .085, LITE: 0, SPI: calm ? 0 : 1, CELL: cell(), SA: [face, duo(face, y)], SB: [face, 0], ...teintes(face, y, face, y) })
     words2(face, w, intro); tapeLogo(face, y / MAX)
   }
   history.scrollRestoration = 'manual'; resize(); scrollTo(0, 0); step()
-  if (FACES.some(f => f.pieces.some(p => '#' + p.id === location.hash))) { const id = location.hash.slice(1), f = FACES[0].pieces.some(p => p.id === id) ? 0 : 1; if (f) { face = 1; root.classList.add('nuit'); sound.face(1); turns = 1; $('#logo svg').style.setProperty('--tour', '180deg'); root.style.background = '#0a0607' } go(id) }
+  const lien = PIECES.find(p => '#' + p.id === location.hash); if (lien) go(lien.id, true)
   if (params.has('q')) window.__96 = { st, m, set still(v) { still = v }, get y() { return y }, go, turn, START, LEN, get q() { return q } }
   requestAnimationFrame(t => { last = t; requestAnimationFrame(frame) })
-  const cx = port ? 50 : 50 + C9[0] / (D0 - .3) * 1.6 / A * 50, cy = 50 - C9[1] / (D0 - .3) * 1.6 * 50; charge.style.setProperty('--cx', cx + '%'); charge.style.setProperty('--cy', cy + '%')
-  compte(96); setTimeout(() => { charge.classList.add('parti'); intro = T || .001; setTimeout(() => charge.remove(), 1300) }, 350)
+  chg.avance(1); await chg.fini; intro = T || .001; setTimeout(() => sound.musique(), 1500)
+  if (lien) ouvre(lien.id, false)
 }

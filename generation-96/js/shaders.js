@@ -259,7 +259,7 @@ void main(){
  q.x+=(h11(ln+floor(T*30.))-.5)*(.0016+.02*w*band+.006*w); q.x+=.018*w*sin(q.y*9.+T*20.)*band;
  float foot=smoothstep(.035,.0,uv.y); q.x+=foot*(.05*sin(T*3.)+(h11(ln)-.5)*.08);
  float ch=.0022+.010*w; vec3 c=scene(q),e=scene(q-vec2(ch+.0050,0)),f=scene(q-vec2(ch*2.+.0110,0));
- vec3 lw=vec3(.3,.59,.11); float g=dot(c,lw),ge=dot(e,lw); vec3 cr=(c-g)*.25+(e-ge)*.45+(f-dot(f,lw))*.45; g+=(g-ge)*.55; c=(g+cr*1.12)*vec3(1.05,1.,1.02)+.035; // la couleur traîne derrière la lumière c=c/(1.+c*.22)*1.14;
+ vec3 lw=vec3(.3,.59,.11); float g=dot(c,lw),ge=dot(e,lw); vec3 cr=(c-g)*.25+(e-ge)*.45+(f-dot(f,lw))*.45; g+=(g-ge)*.55; c=(g+cr*1.12)*vec3(1.05,1.,1.02)+.035; c=c/(1.+c*.22)*1.14; // la couleur traîne derrière la lumière
  float sn=h21(vec2(floor(q.x*R.x*.22)+floor(T*24.)*7.,ln)); c+=step(1.-.05*w-.03*band*w-.25*foot,sn)*(.25+.6*w);
  c*=.95+.05*sin(uv.y*R.y*PI*.5); c+=.025*sin(T*.9+uv.y*3.);
  o=vec4(c,1);}`
@@ -284,22 +284,22 @@ void main(){
  vec2 n=view(); float fit=min(1.,AS*1.05); n/=fit;
  float tilt=mix(1.02,.16,smoothstep(.05,.8,P)); vec3 ro=vec3(0,0,3.1),rd=normalize(vec3(n+vec2(0,mix(.05,0.,P)),-1.55));
  ro.yz=rot(tilt+M.y*.06)*ro.yz; rd.yz=rot(tilt+M.y*.06)*rd.yz; ro.xz=rot(M.x*.08)*ro.xz; rd.xz=rot(M.x*.08)*rd.xz;
- vec3 red=vec3(.83,.085,.20),blk=vec3(.03,.018,.022),bone=vec3(.99,.92,.36);
+ vec3 sol=vec3(.20,.90,.66),blk=vec3(.030,.026,.030),rose=vec3(1.,.31,.66),ora=vec3(1.,.48,.12),bone=vec3(.95,.91,.83);
  float t=-ro.z/rd.z; vec2 p=t<0.?vec2(99.,0.):(ro+rd*t).xy; float r=length(p),a=atan(p.y,p.x)/(2.*PI);
- vec3 col=red*mix(1.,.78,smoothstep(1.8,5.,r)); 
+ vec3 col=sol*mix(1.,.72,smoothstep(1.8,5.,r)); 
  float sh=length(p-vec2(-.10,-.16))-2.02; col*=1.-.55*smoothstep(.35,-.1,sh);
  float px=PXH*fit*1.55/abs(t); float ex=1.+.05*min(abs(SPIN),3.); float rr=r/ex;
  float in0=.60,dr=.236; int ring=int(floor((rr-in0)/dr));
  float disc=smoothstep(.8,-.8,(r-2.02*ex)*px);
  vec3 dc=blk;
- float th=a*2.*PI; float sheen=pow(abs(cos(th-.9-M.x*.5)),18.)+.6*pow(abs(cos(th+.6+M.x*.3)),40.); dc+=vec3(1.,.30,.34)*sheen*.16; dc*=.86+.14*sin(rr*420.);
+ float th=a*2.*PI; float sheen=pow(abs(cos(th-.9-M.x*.5)),18.)+.6*pow(abs(cos(th+.6+M.x*.3)),40.); dc+=vec3(.55,.75,1.)*sheen*.20; dc*=.86+.14*sin(rr*420.);
  if(ring>=0&&ring<6){
   float f=(rr-in0)/dr-float(ring); float rs=0.; for(int i=0;i<6;i++)if(i==ring)rs=ROT[i];
   float v=clamp((f-.10)/.80,0.,1.); float ink=0.; float bl=clamp(SPIN*.006,-.03,.03);
   for(int i=0;i<8;i++){float u=-(a+rs)+bl*(float(i)/7.-.5); ink+=textureLod(WORDS,vec2(u,(5.-float(ring)+v)/6.),max(log2(2048./(px*2.*PI*max(rr,.3))),0.)).r;} ink/=8.;
   ink*=step(.10,f)*step(f,.90);
   float pr=smoothstep(0.,1.,(P-.40)/.16*2.-float(ring)/6.); ink*=pr; // le disque s'imprime quand le titre s'en va
-  bool inv=ring==1||ring==4; vec3 rg=inv?(ring==1?bone:red):dc; if(inv)rg*=1.-.10*sheen; vec3 tx=inv?blk:(ring==3?red:bone);
+  bool inv=ring==1||ring==4; vec3 rg=inv?(ring==1?rose:ora):dc; if(inv)rg*=1.-.10*sheen; vec3 tx=inv?blk:(ring==3?sol:bone);
   float gap=smoothstep(0.,1.5/px/dr,f)*smoothstep(1.,1.-1.5/px/dr,f); dc=mix(mix(dc,rg,pr),tx,ink)*mix(.4,1.,gap);
  }
  col=mix(col,dc,disc);
@@ -328,7 +328,7 @@ void main(){
  float a=AS; vec2 p=uv*vec2(a,1.); vec2 e=1.6/vec2(textureSize(S,0)); float gr=(fbm(p*42.)-.5)*.16;
  float i=I(uv); vec2 g=vec2(I(uv+vec2(e.x,0))-I(uv-vec2(e.x,0)),I(uv+vec2(0,e.y))-I(uv-vec2(0,e.y)));
  float old=texture(S,uv).g; float n=i+gr; float aa=max(fwidth(n),.01);
- vec3 green=vec3(.62,1.,.06),pink=vec3(.86,.08,.19),blk=vec3(.02,.022,.018);
+ vec3 green=vec3(.68,1.,.08),pink=vec3(.66,.44,1.),blk=vec3(.02,.022,.018);
  // trame de fond, encre ancienne
  float sc=R.y/9.; sc=clamp(sc,60.,110.); vec2 h=rot(.45)*p*sc; vec2 c=fract(h)-.5; float halo=clamp(old*1.5+i*.9,0.,1.);
  float dots=smoothstep(.06,-.06,length(c)-.62*sqrt(halo)*.92); vec3 col=mix(blk,pink*(.55+.45*halo),dots);
@@ -354,17 +354,17 @@ void main(){
  float sc=max(1.,1.52/a); vec2 tu=q*sc/vec2(3.3,1.65)+.5; float num=(tu.x>0.&&tu.x<1.&&tu.y>0.&&tu.y<1.)?texture(NUM,tu).r:0.;
  num*=smoothstep(.40,.56,P); float fr=34.*min(sc,1.9); float ly=q.y*fr; float w=mix(.07,.40,num)+en*.05; float f=abs(fract(ly)-.5); float aa=clamp(fwidth(ly)*.8,.001,.45);
  float line=smoothstep(w+aa,w-aa,f); line=mix(line,2.*w,smoothstep(.35,.9,fwidth(ly)));
- vec3 navy=vec3(.030,.014,.018),green=vec3(.99,.92,.36),ice=vec3(1.,.96,.86);
- vec3 c=mix(navy,vec3(.13,.02,.045),smoothstep(1.6,.0,length(p)));
+ vec3 navy=vec3(.012,.020,.060),green=vec3(.55,1.,.16),ice=vec3(.94,.97,1.);
+ vec3 c=mix(navy,vec3(.03,.07,.26),smoothstep(1.6,.0,length(p)));
  // marquages du terrain
  float yd=abs(fract(q.x*sc*1.6+.5)-.5)/1.6; float hash=smoothstep(.008,.004,yd)*step(.86,abs(q.y)*sc); c=mix(c,ice*.65,hash*.9);
- vec3 lc=mix(vec3(.78,.08,.19),green,num); lc=mix(lc,ice,clamp(en*1.1,0.,1.)*mix(.55,1.,num)); c=mix(c,lc,line);
+ vec3 lc=mix(vec3(.18,.38,1.),green,num); lc=mix(lc,ice,clamp(en*1.1,0.,1.)*mix(.55,1.,num)); c=mix(c,lc,line);
  c*=1.-.35*smoothstep(1.,2.6,length(p)); c+=.05*K*num*green;
  o=vec4(c,1);}`
 
 export const AUBE = HEAD + `
 void main(){
- vec2 p=view(); vec3 c=vec3(.60)*(.97+.06*fbm(p*5.));
+ vec2 p=view(); float f=fbm(p*5.),g=h21(floor(p*220.)); vec3 c=vec3(.93,.89,.80)*(.93+.10*f)-.05*step(.93,g);
  o=vec4(c,1);}`
 export const GENS_V = `#version 300 es
 precision highp float;
@@ -383,9 +383,9 @@ void main(){
  b=min(b,seg(q,vec2(-.12,.76),vec2(-.15-w*.6,.48))-.034); b=min(b,seg(q,vec2(.12,.76),vec2(.15-w*.6,.48))-.034);
  float l=min(seg(q,vec2(-.05,.5),vec2(-.05+w,.02))-.052,seg(q,vec2(.05,.5),vec2(.05-w,.02))-.052); float f=min(min(d,b),l); float aa=fwidth(f)+.004;
  float al=smoothstep(aa,-aa,f); if(al<.01)discard;
- if(OMB>.5){o=vec4(.42,.22,.36,al*.34*smoothstep(1.15,.0,q.y));return;}
+ if(OMB>.5){o=vec4(.10,.09,.09,al*.42*smoothstep(1.15,.0,q.y));return;}
  vec3 dk=vec3(.10,.07,.11),c=dk; float k=fract(s*3.77);
- if(b<=min(d,l)||q.y>.5&&d>0.){ c=k<.055?vec3(1.):k<.20?vec3(.44):k<.34?vec3(.33):mix(dk,vec3(.20),k); }
+ if(b<=min(d,l)||q.y>.5&&d>0.){ float n=floor(fract(s*7.91)*8.); vec3 t=n<1.?vec3(1.,.31,.66):n<2.?vec3(.21,.76,1.):n<3.?vec3(1.,.48,.12):n<4.?vec3(.74,.55,1.):n<5.?vec3(.24,.94,.70):n<6.?vec3(.72,1.,.11):n<7.?vec3(.18,.36,1.):vec3(1.,.23,.13); c=k<.46?t:mix(dk,vec3(.24),k); }
  if(d<=0.) c=vec3(mix(.62,.24,fract(s*5.31))); if(d<=0.&&q.y>.93)c=mix(vec3(.08,.05,.06),vec3(.30),step(.8,fract(s*9.7)));
  c*=.80+.28*smoothstep(-.12,.14,q.x); o=vec4(c,al);}`
 
@@ -405,25 +405,25 @@ void main(){ // un trou déchiré dans la feuille
 
 // Finition : halo, grain, et le demi-tour de cassette
 export const FIN = HEAD + `
-uniform sampler2D A,B; uniform float ANG,MIXB,GR,LITE,SPI,CELL; uniform vec2 SA,SB; // S : face, photocopie
-const vec3 NOIR=vec3(.028,.016,.020),ROUGE=vec3(.825,.090,.215),JAUNE=vec3(.995,.935,.375);
+uniform sampler2D A,B; uniform float ANG,MIXB,GR,LITE,SPI,CELL; uniform vec2 SA,SB; uniform vec3 MA,HA,MB,HB; // S : face, photocopie. M, H : les deux encres
+const vec3 NOIR=vec3(.028,.024,.032);
 float gr2(vec2 g){return h21(g+fract(floor(T*14.)*.0713)*vec2(97.,61.))+h21(g*.73+fract(floor(T*14.)*.137)*vec2(31.,83.))-1.;}
-vec3 tk(sampler2D s,float an,float zo,vec2 m,vec2 S){ float a=R.x/R.y; vec2 p=rot(an)*m*zo; vec2 q=p/vec2(a,1.)*.5+.5;
+vec3 tk(sampler2D s,float an,float zo,vec2 m,vec2 S,vec3 I1,vec3 I2){ float a=R.x/R.y; vec2 p=rot(an)*m*zo; vec2 q=p/vec2(a,1.)*.5+.5;
  vec3 c=texture(s,q).rgb; vec3 b=textureLod(s,q,3.5).rgb*.5+textureLod(s,q,5.).rgb*.5; float l=dot(b,vec3(.3,.6,.1)); c+=max(b-.42,0.)*mix(.30,.10,LITE)*smoothstep(.2,.9,l);
  vec2 v=q-.5; c*=1.-dot(v,v)*.38*(1.-S.y);
- if(S.x>.0){ // la photocopieuse : contraste dur, encre rouge, le papier jaune dans les blancs
+ if(S.x>.0){ // la photocopieuse : contraste dur, deux encres
   float g=gr2(floor(gl_FragCoord.xy/CELL)),L=dot(c,vec3(.32,.56,.12));
   float t=clamp((L-.20)*2.3+g*.40+.03*(noise(vec2(q.x*R.x*.06,1.))-.5),0.,1.),h=clamp((L-.80)*5.+g*.30,0.,1.);
-  vec3 d=mix(mix(NOIR,ROUGE,t),JAUNE,h); c=mix(c+g*.075,d,S.y); }
+  vec3 d=mix(mix(NOIR,I1,t),I2,h); c=mix(c+g*.075,d,S.y); }
  return c;}
 void main(){
  float a=R.x/R.y,s=sin(ANG); s*=s; float zo=1.-.30*s; vec2 p=(uv*2.-1.)*vec2(a,1),m=p; vec3 c; float fib=0.;
  // le demi-tour : deux spirales, comme deux bobines qui s'emballent
  vec2 ax=a>1.?vec2(a*.42,0):vec2(0,.46); float sp=s*SPI,near=9.;
  if(sp>.001)for(int i=0;i<2;i++){vec2 e=i==0?ax:-ax,d=m-e;float r=length(d);near=min(near,r);m=e+rot((i==0?1.:-1.)*sp*6.*exp(-r*1.55))*d;}
- if(MIXB<=0.)c=tk(A,ANG,zo,m,SA); else if(MIXB>=1.)c=tk(B,ANG-PI,zo,m,SB);
+ if(MIXB<=0.)c=tk(A,ANG,zo,m,SA,MA,HA); else if(MIXB>=1.)c=tk(B,ANG-PI,zo,m,SB,MB,HB);
  else{ vec2 n=vec2(.94,.34); float L=dot(abs(vec2(a,1.)),n)+.35; float d=dot(p,n)-mix(-L,L,MIXB)+(fbm(p*2.1+4.)-.47)*.55+(noise(p*34.)-.5)*.030+(noise(p*110.)-.5)*.012,fb=.018+.05*noise(p*6.);
-  if(d>0.){c=tk(A,ANG,zo,m,SA);c*=1.-.6*exp(-d*9.);}else c=tk(B,ANG-PI,zo,m,SB);
+  if(d>0.){c=tk(A,ANG,zo,m,SA,MA,HA);c*=1.-.6*exp(-d*9.);}else c=tk(B,ANG-PI,zo,m,SB,MB,HB);
   fib=smoothstep(-1.5/R.y,1.5/R.y,d+fb)*step(d,0.); }
  if(sp>.001){ float l=dot(c,vec3(.3,.6,.1)); vec3 ne=mix(vec3(.02,.28,1.),vec3(1.,.04,.92),smoothstep(.30,.70,.5+.5*sin(l*5.+near*13.-T*3.))); ne=mix(ne,vec3(1.,.66,.55),smoothstep(.86,1.,sin(near*29.+l*9.))); c=mix(c,ne*(.30+.95*l+.35*smoothstep(.0,.5,near)),sp*.72); }
  c=mix(c,vec3(.965,.93,.86)*(.86+.16*noise(p*90.)),fib);

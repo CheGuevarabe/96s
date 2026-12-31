@@ -1,11 +1,12 @@
 // Deux boucles originales, calculées dans le navigateur puis jouées comme une bande :
 // quand on retourne le site, la bande ralentit vraiment.
 const hz = m => 440 * 2 ** ((m - 69) / 12)
-let ac, bus, filt, ana, bins, stems = {}, on = false, face = 0, rate = 1, ready = null
+import { bruits } from './froisse.js'
+let ac, bus, papiers, bruitBlanc, filt, ana, bins, stems = {}, on = false, face = 0, rate = 1, ready = null
 const noiseBuf = (c, s) => { const b = c.createBuffer(1, c.sampleRate * s, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b }
 
 function kit(c, dest) {
-  const nb = noiseBuf(c, 1)
+  const nb = c === ac ? bruitBlanc || (bruitBlanc = noiseBuf(c, 1)) : noiseBuf(c, 1)
   const env = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d) }
   const osc = (type, f, t, a, d, v, to = dest, det = 0) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; env(g, t, a, d, v); o.connect(g).connect(to); o.start(t); o.stop(t + a + d + .05); return o }
   const hiss = (t, d, v, type, f, q = 1, to = dest) => { const s = c.createBufferSource(), g = c.createGain(), b = c.createBiquadFilter(); s.buffer = nb; b.type = type; b.frequency.value = f; b.Q.value = q; env(g, t, .002, d, v); s.connect(b).connect(g).connect(to); s.start(t, Math.random() * .4); s.stop(t + d + .1) }
@@ -58,12 +59,18 @@ function start(name, buf) {
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g).connect(filt); s.start()
   stems[name] = { s, g }
 }
-async function init() {
+// La table de mixage s'ouvre au premier geste ; la musique se calcule plus tard.
+function ouvre() {
+  if (ac) return
   ac = new (window.AudioContext || window.webkitAudioContext)()
   bus = ac.createGain(); bus.gain.value = 0; filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 9000
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; ana = ac.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .55; bins = new Uint8Array(256)
   filt.connect(bus); bus.connect(ana); bus.connect(comp).connect(ac.destination)
-  const all = Object.keys(compositions), bufs = await Promise.all(all.map(n => compositions[n]()))
+  papiers = {}; const B = bruits(ac.sampleRate); for (const n in B) papiers[n] = B[n].map(d => { const b = ac.createBuffer(1, d.length, ac.sampleRate); b.copyToChannel(d, 0); return b })
+}
+async function init() {
+  const all = Object.keys(compositions), bufs = []
+  for (const n of all) bufs.push(await compositions[n]())
   all.forEach((n, i) => start(n, bufs[i])); mix(current)
 }
 let current = null
@@ -76,24 +83,32 @@ export function mix(id) {
 export const sound = {
   get on() { return on },
   async toggle() {
-    on = !on
+    on = !on; if (on) ouvre()
     if (on && !ready) ready = init()
     if (ac) { if (on) await ac.resume(); bus.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .15) }
     await ready
     return on
+  },
+  // Au premier geste : le papier tout de suite, la musique une fois arrivé
+  entree() { on = true; ouvre(); ac.resume(); bus.gain.value = .8 },
+  musique() { if (on && !ready) ready = init() },
+  papier(nom, v = .7) {
+    if (!on || !ac) return
+    const l = papiers[nom], s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = l[Math.random() * l.length | 0]; s.playbackRate.value = .84 + Math.random() * .34; g.gain.value = v; p.pan.value = (Math.random() - .5) * .9
+    s.connect(g).connect(p).connect(bus); s.start()
   },
   tape(v) { rate = v; if (stems.a1) for (const n in stems) stems[n].s.playbackRate.setTargetAtTime(Math.max(v, .001), ac.currentTime, .05) },
   muffle(f) { if (filt) filt.frequency.setTargetAtTime(f, ac.currentTime, .3) },
   face(f) { face = f; mix(current) },
   kick() { if (!on || !ana) return 0; ana.getByteFrequencyData(bins); return Math.max(0, (bins[1] + bins[2]) / 510 - .55) * 2.2 },
   fx(type, v = 1) {
-    if (!on || !ac || !stems.a1) return
+    if (type === 'papier') return this.papier('dechire', v * .8)
+    if (!on || !ac) return
     const g = ac.createGain(); g.gain.value = .5 * v; g.connect(bus); const k = kit(ac, g), t = ac.currentTime + .01
     if (type === 'clac') { k.hiss(t, .03, .9, 'bandpass', 1500, 2); k.hiss(t + .09, .05, .7, 'bandpass', 720, 2); k.osc('square', 95, t + .09, .001, .05, .25) }
     if (type === 'feu') { const p = t + .95; k.osc('sine', 70, p, .004, 1.1, .8).frequency.exponentialRampToValueAtTime(28, p + .7); k.hiss(p, .9, .35, 'lowpass', 700); for (let i = 0; i < 26; i++) k.hiss(p + .5 + Math.random() * 1.6, .012, Math.random() * .14, 'highpass', 3000) }
     if (type === 'choc') { k.kick(t, 1.4, .7); k.hiss(t, .28, .8, 'lowpass', 1300); k.hiss(t, .06, .6, 'bandpass', 2600) }
     if (type === 'tic') k.hiss(t, .018, .5, 'bandpass', 2300, 3)
-    if (type === 'papier') for (let i = 0; i < 9; i++) k.hiss(t + i * .028 + Math.random() * .02, .05, .16 + Math.random() * .22, 'bandpass', 1700 + Math.random() * 2600, 1.2)
     if (type === 'encre') k.hiss(t, .10, .35, 'bandpass', 500 + Math.random() * 900, 4)
   },
 }

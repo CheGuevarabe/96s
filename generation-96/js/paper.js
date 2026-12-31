@@ -1,7 +1,5 @@
-// Le papier. Lettres découpées, bandes déchirées : tout est dessiné ici, aucune image.
-const N = '#17130f', J = '#f6c915', K = '#d21f26', P = '#efe3cb', FIBRE = '#f7efdf'
-const FACES = ['Alfa', 'Anton', 'Abril', 'Alfa', 'Rowdies', 'Archivo']
-const PAIRES = [[N, P], [K, P], [J, N], [P, N], [P, K], [N, J]]
+// Le papier : bandes, feuilles et franges déchirées, dessinées ici.
+const N = '#141210', P = '#f1e7d3', FIBRE = '#fbf6ea'
 const dpr = () => Math.min(devicePixelRatio || 1, 2)
 const hasard = s => { s = s % 2147483646 + 1; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) R(); return { R, r: (a, b) => a + R() * (b - a), i: n => R() * n | 0 } }
 export const graine = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
@@ -40,41 +38,10 @@ function morceau(g, h, w, H, fond, j, dessin, pli = true) {
 }
 const jauge = document.createElement('canvas').getContext('2d')
 
-// Une lettre découpée. Renvoie son papier et sa taille.
-export function lettre(ch, H, h, ci, fi) {
-  const fs = H * .98; jauge.font = `${fs}px ${FACES[fi]}`
-  const m = jauge.measureText(ch), tw = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, th = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, pad = H * .09, w = tw + pad * 2, hh = th + pad * 1.7, mg = H * .1
-  const [c, g] = feuille(w + mg * 2, hh + mg * 2); g.translate(mg, mg)
-  morceau(g, h, w, hh, PAIRES[ci][0], H * .022, g => { g.fillStyle = PAIRES[ci][1]; g.font = `${fs}px ${FACES[fi]}`; g.fillText(ch, pad + m.actualBoundingBoxLeft, pad * .85 + m.actualBoundingBoxAscent) })
-  return { c, w, h: hh, mg }
-}
-// Un mot entier, sur une ou plusieurs rangées, à la largeur demandée
-export function mot(texte, W, Hmax, rangs = 1, sel = 0) {
-  const h = hasard(graine(texte) + sel * 7919), boite = document.createElement('div'), pieces = [], t = texte.toUpperCase()
-  const lignes = t.includes(' ') && rangs > 1 ? t.split(' ') : rangs < 2 ? [t] : Array.from({ length: rangs }, (_, i) => { const n = Math.ceil(t.length / rangs); return t.slice(i * n, (i + 1) * n) })
-  let y = 0, bas = 0, pc = -1, pf = -1, vu = false
-  const choix = []; for (const _ of t) { let ci, fi; do ci = h.i(PAIRES.length); while (ci === pc); do fi = h.i(FACES.length); while (fi === pf); pc = ci; pf = fi; if (ci === 1 || ci === 4) vu = true; choix.push([ci, fi, h.r(.88, 1.12)]) }
-  if (!vu) choix[1 % choix.length][0] = choix[0][0] === 1 ? 4 : 1
-  let n = 0
-  for (const l of lignes) {
-    // première mesure à 100 px pour trouver l'échelle
-    const cs = [...l].map(ch => { const c = choix[n++]; if (ch === ' ') { return null } jauge.font = `${98 * c[2]}px ${FACES[c[1]]}`; const m = jauge.measureText(ch); return { ch, c, w: m.actualBoundingBoxRight + m.actualBoundingBoxLeft + 14 } })
-    const large = cs.reduce((a, o) => a + (o ? o.w : 30), 0) + 11, H = Math.min(W / large * 100, Hmax); let x = 0
-    for (const o of cs) {
-      if (!o) { x += .3 * H; continue }
-      const q = lettre(o.ch, H * o.c[2], h, o.c[0], o.c[1]), dy = H * (.12 + h.r(-.04, .06)) + (o.ch === '-' ? H * .3 : 0), rot = h.r(-4.2, 4.2)
-      q.c.style.cssText += `;position:absolute;left:${x - q.mg}px;top:${y + dy - q.mg}px`; q.c.style.transform = `rotate(${rot}deg)`
-      bas = Math.max(bas, y + dy + q.h); boite.append(q.c); pieces.push({ el: q.c, rot, dx: h.r(-1, 1), dy: h.r(.5, 1), dr: h.r(-50, 50) }); x += o.w / 100 * H
-    }
-    y += H * .98
-  }
-  boite.style.height = bas + 'px'; boite.style.position = 'relative'
-  return { boite, pieces, h: bas }
-}
-export const TONS = { jaune: [J, N], noir: [N, J], rouge: [K, P], os: [P, N] }
+export const TONS = { noir: [N, P], os: [P, N] }
 // Une bande de papier avec une ligne de texte
-export function bande(texte, px, ton = 'jaune', police = 'Anton', sel = 0) {
-  const h = hasard(graine(texte) + sel), [fond, encre] = TONS[ton]; jauge.font = `${px}px ${police}`
+export function bande(texte, px, ton = 'os', police = 'Anton', sel = 0) {
+  const h = hasard(graine(texte) + sel), [fond, encre] = TONS[ton] || [ton, N]; jauge.font = `${px}px ${police}`
   const w = jauge.measureText(texte).width + px * 1.05, H = px * 1.62, mg = px * .3, [c, g] = feuille(w + mg * 2, H + mg * 2); g.translate(mg, mg)
   morceau(g, h, w, H, fond, Math.max(1.6, px * .085), g => { g.font = `${px}px ${police}`; g.fillStyle = encre; g.fillText(texte, px * .52, px * (police === 'Elite' ? 1.13 : 1.18)) })
   c.style.margin = -mg + 'px'; c.style.transform = `rotate(${h.r(-.9, .9).toFixed(2)}deg)`
@@ -97,11 +64,16 @@ export function dechire(W, H, { fond = '#070505', bas = false, sel = 3, j = 7 } 
   l(y0 + 5, j * .9); g.fillStyle = fond; g.fill(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .07; g.fillStyle = grain(g); g.fillRect(-20, y0 + 6, W + 40, H)
   return c
 }
-// Le fond de papier kraft
-export function kraft(W = 512) {
-  const [c, g] = feuille(W, W, 1); g.fillStyle = '#ecdcbd'; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'overlay'; g.globalAlpha = .30; g.fillStyle = grain(g); g.fillRect(0, 0, W, W)
-  g.globalCompositeOperation = 'source-over'; const h = hasard(31); for (let i = 0; i < W * .4; i++) { g.globalAlpha = h.r(.1, .55); g.fillStyle = h.R() < .7 ? '#5a4327' : '#fff'; g.beginPath(); g.arc(h.r(0, W), h.r(0, W), h.r(.3, 1.3), 0, 7); g.fill() }
-  return c.toDataURL('image/jpeg', .85)
+// Le papier noir collé derrière un titre
+export function dos(w, H, sel = 1) {
+  const h = hasard(sel * 131 + 17), [c, g] = feuille(w + 24, H + 24, Math.min(dpr(), 1.5)); g.translate(12, 12); g.shadowColor = '#0007'; g.shadowBlur = 10; g.shadowOffsetY = 5
+  trace(g, contour(h, w, H, 4)); g.fillStyle = FIBRE; g.fill(); g.shadowColor = '#0000'; g.save(); g.translate(3, 3); trace(g, contour(h, w - 6, H - 6, 4)); g.fillStyle = '#131110'; g.fill(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .10; g.fillStyle = grain(g); g.fillRect(-20, -20, w + 40, H + 40); g.restore()
+  c.className = 'dos'; return c
 }
-export const POLICES = ['Alfa', 'Anton', 'Abril', 'Rowdies', 'Archivo', 'Elite', 'VCR']
+// Une frange déchirée qui se répète, pour servir de masque
+export function frange(sel = 1, W = 1400, H = 30) {
+  const h = hasard(sel * 53 + 3), [c, g] = feuille(W, H, 1), p = bord({ R: () => 1, r: h.r }, 0, 15, W, 15, 8, 2.4), n = p.length
+  g.beginPath(); g.moveTo(0, H); p.forEach(([x, y], i) => { const t = Math.min(1, i / 30, (n - i) / 30); g.lineTo(x, 15 + (y - 15) * t) }); g.lineTo(W, 15); g.lineTo(W, H); g.closePath(); g.fill(); return `url(${c.toDataURL()})`
+}
+export const POLICES = ['Alfa', 'Anton', 'Elite', 'VCR']
 export const pret = () => Promise.all(POLICES.map(f => document.fonts.load(`40px ${f}`, 'AÉàê96'))).catch(() => {})

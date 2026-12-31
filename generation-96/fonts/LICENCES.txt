@@ -1,5 +1,7 @@
-Instrument Sans, Dela Gothic, Abril Fatface, Alfa Slab One, Anton, Archivo Black, Rowdies, VT323 : SIL Open Font License 1.1.
+Fichiers de polices servis par le site. Instrument Sans, Dela Gothic, Alfa Slab One, Anton, VT323 : SIL Open Font License 1.1.
 Special Elite (Astigmatic) : Apache License 2.0, en fin de fichier.
+Les lettres arrachées (dossier papier/) sont des images. Elles ont été composées avec Abril Fatface, Alfa Slab One, Anton, Archivo Black, Rowdies, UnifrakturCook, Pirata One, Shrikhand, Rye, Bowlby One, Chango, Ultra, Bungee, Playfair Display, Limelight, Bagel Fat One, New Rocker et Bangers.
+Aucun de ces fichiers de police n'est redistribué ici, sauf Alfa Slab One et Anton.
 
 Copyright (c) 2011, TypeTogether (www.type-together.com), 
 with Reserved Font Names "Abril" and "Abril Fatface"
