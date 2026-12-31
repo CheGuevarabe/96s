@@ -1,7 +1,7 @@
 // L'entrée : une pile de feuilles. On déchire, le nombre monte jusqu'à 96, la dernière feuille finit en boule.
 import { lettre, mot, hasard, el, base, calme } from './colle.js'
 import PLANCHES from './lettres.js'
-const TEINTES = ['#ff4fa8', '#35c3ff', '#ff7a1f', '#bd8cff', '#3df0b4', '#b8ff1c', '#2f5dff', '#efe6d3']
+const TEINTES = ['#ff2e8a', '#12c2e9', '#ff6a14', '#a65cff', '#16e08a', '#c2ff00', '#2f5dff', '#efe6d3']
 const attend = ms => new Promise(r => setTimeout(r, ms)), R = hasard(9696)
 const image = n => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(); i.src = `${base}papier/${n}.webp` })
 

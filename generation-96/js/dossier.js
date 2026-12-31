@@ -2,19 +2,20 @@
 import { FACES } from './data.js'
 import PAGES from './pages.js'
 import ROWS from './mur.js'
+import PHOTOS from './photos.js'
 import { mot, el, auto, trait, attrape, hasard, base, calme, tremble } from './colle.js'
 import { bande, lignes, frange } from './paper.js'
 import { sound } from './audio.js'
 
 export const PIECES = FACES.flatMap((f, face) => f.pieces.map(p => ({ ...p, face })))
-const VIF = ['#ff4fa8', '#35c3ff', '#ff7a1f', '#bd8cff', '#3df0b4', '#b8ff1c', '#4f7bff', '#ff5a3c']
+const VIF = ['#ff2e8a', '#12c2e9', '#ff6a14', '#a65cff', '#16e08a', '#c2ff00', '#4f74ff', '#ff3b2a']
 const DECOR = { // autocollant, x, y, taille, angle — puis gribouillis
   lumiere: [[['soleil', 43, 76, 11, -8], ['etoile', 90, 66, 8, 12]], ['cercle', 66, 74, 22]],
-  rivage: [[['vague', 2, 66, 17, -6], ['soleil', 88, 5, 9, 8]], ['souligne', 56, 55, 30]],
+  rivage: [[['vague', 45, 62, 15, -6], ['soleil', 88, 5, 9, 8]], ['souligne', 56, 55, 30]],
   rembobine: [[['eclair', 90, 14, 7, 10], ['etoile', 42, 74, 8, -12]], ['ressort', 62, 78, 26]],
   mur: [[['champignon', 83, 18, 10, 10], ['coeur', 5, 14, 8, -10]], ['souligne', 56, 55, 30]],
   'six-step': [[['couronne', 70, 9, 11, 8], ['eclair', 43, 72, 6, -10]], ['ressort', 66, 80, 26]],
-  encre: [[['champignon', 3, 68, 11, -10], ['eclair', 50, 12, 6, 14]], ['croix', 41, 70, 8]],
+  encre: [[['champignon', 86, 40, 10, -10], ['eclair', 50, 12, 6, 14]], ['croix', 41, 70, 8]],
   impact: [[['couronne', 71, 8, 12, 10], ['eclair', 43, 74, 6, -8]], ['cercle', 66, 74, 24]],
   foule: [[['bulle', 4, 12, 13, -8], ['bulle', 40, 62, 9, 8]], ['souligne', 56, 55, 30]],
 }
@@ -26,14 +27,17 @@ for (const [n, s] of [['--f1', 1], ['--f2', 2]]) root.style.setProperty(n, frang
 PIECES.forEach((p, i) => { const b = el('button', 'vignette'); b.type = 'button'; b.style.cssText = `--a:${p.a};--i:${i}`; b.setAttribute('aria-label', p.titre); b.onclick = () => ouvre(p.id); piste.append(b) })
 attrape(page, (n) => sound.papier(n === 'froisse' ? 'froisse' : 'froisse', n === 'froisse' ? .5 : .14))
 
+// Une photo du dossier photo/ : le texte s'appuie sur son contour (calculé d'avance, voir outils/tirage.py)
+function photo(n, classe = '') { const [w, h, , alt] = PHOTOS[n], i = el('img', classe); i.width = w; i.height = h; i.alt = alt; i.decoding = 'async'; i.draggable = false; i.src = `${base}photo/${n}.webp`; return i }
+const regard = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting && !x.target.classList.contains('vu')) { x.target.classList.add('vu'); if (page.scrollTop > 40) sound.papier('pose', .7) } }), { root: page, rootMargin: '0px 0px -18% 0px' }) : null
 const pct = (e, x, y, w, r = 0) => { e.style.left = x + '%'; e.style.top = y + '%'; e.style.width = `calc(${w} * var(--u))`; e.style.rotate = r + 'deg'; return e }
 function une(p, k) { // la composition
   const s = el('section', 'une'), P = PAGES[p.id], [autos, tr] = DECOR[p.id]
   s.append(el('b', 'geant', String(k + 1).padStart(2, '0')), el('p', 'meta', p.apres))
   const scene = el('div', 'scene'), tache = el('div', 'tache'); tache.style.setProperty('--m', `url(${base}papier/m-${p.tache}.webp)`); scene.append(tache)
   p.objets.forEach((o, i) => {
-    const b = el('div', 'objet libre o' + i), im = el('img'); im.src = `${base}papier/o-${o}.webp`; im.alt = ''; im.draggable = false; b.append(im)
-    P.fiches.slice(i * 2, i * 2 + 2).forEach((f, j) => { const h = el('button', 'plus', '+'); h.type = 'button'; h.setAttribute('aria-label', f.t); h.dataset.f = i * 2 + j; h.append(el('span', '', f.t)); h.style.left = [30, 66][j] + '%'; h.style.top = [62, 30][j] + '%'; b.append(h) }); scene.append(b)
+    const b = el('div', 'objet libre o' + i), im = photo(o); im.onerror = () => b.remove(); b.style.setProperty('--r', PHOTOS[o][0] / PHOTOS[o][1]); b.append(im)
+    P.fiches.slice(i * 2, i * 2 + 2).forEach((f, j) => { const h = el('button', 'plus', '+'); h.type = 'button'; h.setAttribute('aria-label', f.t); h.dataset.f = i * 2 + j; h.append(el('span', '', f.t)); const g = p.cote === 'g' && !i; h.style.left = (g ? [76, 42] : [30, 66])[j] + '%'; h.style.top = (g ? [68, 24] : [62, 30])[j] + '%'; b.append(h) }); scene.append(b)
   })
   const h2 = el('h2', 'gros'); h2.setAttribute('aria-label', p.titre); h2.id = 'pt'
   const intro = el('div', 'intro libre'); P.intro.forEach(t => intro.append(el('p', '', t)))
@@ -45,11 +49,14 @@ function une(p, k) { // la composition
 }
 function fiche(f, i, p, k) {
   const li = el('li', 'feuillet'), a = el('article'), tons = [['#f1e7d3', '#141210'], ['#161413', '#f1e7d3'], [p.a, '#141210'], [VIF[(k + i * 3 + 2) % 8], '#141210']], [fond, encre] = tons[(i + k) % 4]
-  a.style.setProperty('--c', fond); if ((i + k) % 4 < 2) a.classList.add((i + k) % 4 ? 'nuit' : 'jour'); a.style.color = encre; li.style.setProperty('--n', i); a.dataset.tr = i % 3
-  const t = el('h3', '', f.t); t.style.setProperty('--l', Math.max(...f.t.split(' ').map(x => x.length), f.t.length * .52)); a.append(el('small', '', f.s || ''), t)
+  a.style.setProperty('--c', fond); if ((i + k) % 4 < 2) a.classList.add((i + k) % 4 ? 'nuit' : 'jour'); a.style.color = encre; a.style.setProperty('--enc', encre); a.style.setProperty('--num', (i + k) % 4 < 2 ? p.a : fond === p.a ? '#f1e7d3' : p.a); li.style.setProperty('--n', i); a.dataset.tr = i % 3
+  const t = el('h3', '', f.t); t.style.setProperty('--l', Math.max(...f.t.split(' ').map(x => x.length), f.t.length * .52)); if (f.i) { // la photo d'abord : tout le reste coule autour d'elle
+    const [w, h, forme] = PHOTOS[f.i], g = el('figure', 'photo ' + ((i + k) % 2 ? 'g' : 'd')), b = el('div', 'libre'); g.style.cssText = `--r:${w / h};--forme:${forme}`; const im = photo(f.i); im.loading = 'lazy'; im.onerror = () => { g.remove(); a.classList.remove('avec') }; b.append(im); g.append(b); a.append(g); a.classList.add('avec'); regard ? poses.push(() => regard.observe(g)) : g.classList.add('vu')
+  }
+  a.append(el('small', '', f.s || ''), t)
   if (f.n) a.append(el('b', 'num', f.n))
   const c = el('div', 'texte'); if (f.p) c.append(el('p', '', f.p)); if (f.l) { const o = el('ol', 'pistes'); f.l.forEach(x => o.append(el('li', '', x))); c.append(o) }
-  a.append(c); if (f.q) { const q = el('p', 'question'); q.setAttribute('aria-label', f.q); a.append(q); poses.push(() => { const px = Math.max(19, Math.min(38, innerWidth * .025)), max = Math.min(a.clientWidth - 2 * parseFloat(getComputedStyle(a).paddingLeft) - px, 900); q.replaceChildren(...lignes(f.q, px, max).map((x, j) => { const s = el('span'); s.append(bande(x, px, fond === '#161413' ? p.a : 'noir', 'Anton', j)); return s })) }) }
+  a.append(c); if (f.q) { const q = el('p', 'question'); q.setAttribute('aria-label', f.q); a.append(q); poses.push(() => { const px = Math.max(19, Math.min(38, innerWidth * .025)), g = a.querySelector('.photo'), large = innerWidth > 760, max = Math.min((a.clientWidth - 2 * parseFloat(getComputedStyle(a).paddingLeft) - (g && large ? g.offsetWidth + 40 : 0)) - px, 900); q.replaceChildren(...lignes(f.q, px, max).map((x, j) => { const s = el('span'); s.append(bande(x, px, fond === '#161413' ? p.a : 'noir', 'Anton', j)); return s })) }) }
   li.append(a); poses.push(() => li.classList.toggle('colle', li.offsetHeight < innerHeight - 50 && innerWidth > 760)); return li
 }
 function liste(p, P) { // les dix lieux : une feuille de route à cocher
@@ -58,11 +65,16 @@ function liste(p, P) { // les dix lieux : une feuille de route à cocher
   P.fiches.forEach((f, i) => { const li = el('li'), b = el('button'); b.type = 'button'; li.style.setProperty('--b', VIF[(i * 3) % 8]); b.append(el('i', '', String(i + 1).padStart(2, '0')), el('strong', '', f.t), el('small', '', f.s)); b.setAttribute('aria-pressed', faits.includes(i)); b.onclick = () => { const v = !faits.includes(i); faits = v ? [...faits, i] : faits.filter(x => x !== i); b.setAttribute('aria-pressed', v); maj(); sound.papier(v ? 'dechire' : 'froisse', .5); try { localStorage.setItem(cle, JSON.stringify(faits)) } catch {} }; li.append(b); o.append(li) })
   maj(); return [compte, o]
 }
-function mur() { // les 56 images, étalées
+function mur() { // huit familles, une par page : le mur est le plan du site
   const d = el('div', 'etal'), R = hasard(560), px = innerWidth * (devicePixelRatio || 1) > 1500 ? 'mur' : 'mur-s'
-  ROWS.forEach(([c, y, h, t]) => { const b = el('button', 'bout'); b.type = 'button'; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', false); b.style.cssText = `aspect-ratio:1/${h * 8};--r:${((R() - .5) * 7).toFixed(1)}deg;--y:${((R() - .5) * 18).toFixed(0)}px`; const i = el('i'); i.style.cssText = `background-image:url(${base}img/${px}.webp);background-size:800% ${100 / h}%;background-position:${c / 7 * 100}% ${y / (1 - h) * 100}%`; b.append(i, el('span', '', t)); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; d.querySelectorAll('[aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', false)); b.setAttribute('aria-pressed', v); sound.papier('froisse', .6) }; d.append(b) })
+  PIECES.forEach((p, c) => {
+    const f = el('section', 'famille'), n = el('button', 'vers'); f.style.setProperty('--b', p.a); n.type = 'button'; n.append(el('strong', '', p.titre), el('small', '', p.id === 'mur' ? 'Tu y es' : 'Y aller')); n.onclick = () => p.id === 'mur' ? page.scrollTo({ top: 0, behavior: calme ? 'auto' : 'smooth' }) : ouvre(p.id); const r = el('div', 'rang')
+    ROWS.filter(x => x[0] === c).forEach(([, y, h, t]) => { const b = el('button', 'bout'); b.type = 'button'; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', false); b.style.cssText = `aspect-ratio:1/${h * 8};flex:${(1 / (h * 8)).toFixed(3)} 1 0;--r:${((R() - .5) * 6).toFixed(1)}deg;--y:${((R() - .5) * 16).toFixed(0)}px`; const i = el('i'); i.style.cssText = `background-image:url(${base}img/${px}.webp);background-size:800% ${100 / h}%;background-position:${c / 7 * 100}% ${y / (1 - h) * 100}%`; b.append(i, el('span', '', t)); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; d.querySelectorAll('[aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', false)); b.setAttribute('aria-pressed', v); sound.papier('froisse', .8) }; r.append(b) })
+    f.append(n, r); d.append(f)
+  })
   return d
 }
+function galerie(noms) { const d = el('div', 'galerie'); noms.forEach((n, i) => { const g = el('figure', 'libre'); g.style.setProperty('--r', PHOTOS[n][0] / PHOTOS[n][1]); g.style.setProperty('--n', i); g.append(photo(n)); d.append(g) }); return d }
 function feutre(s, couleur) { // on salit la page d'Encre
   const c = el('canvas', 'feutre'), g = c.getContext('2d'); s.append(c); let l = null
   poses.push(() => { const d = Math.min(devicePixelRatio || 1, 1.5); c.width = s.clientWidth * d; c.height = s.clientHeight * d; g.scale(d, d); g.lineCap = g.lineJoin = 'round' })
@@ -75,7 +87,8 @@ export function ouvre(id, neuf = true) {
   const p = PIECES[k], P = PAGES[id], deja = page.open; ici = p; poses = []; page.style.setProperty('--a', p.a); page.dataset.fond = p.fond; page.style.setProperty('--v', VIF[(k + 3) % 8]); page.dataset.cote = p.cote; page.dataset.id = id
   page.querySelector('.combien').textContent = `${String(k + 1).padStart(2, '0')} / 08`
   const s = une(p, k), tete = el('h3', 'chapitre', P.nom), suite = el('section', 'suitep')
-  if (P.mur) suite.append(el('h3', 'chapitre', 'Les 56 images'), mur())
+  if (P.mur) suite.append(el('h3', 'chapitre', 'Huit familles'), mur())
+  if (P.galerie) suite.append(galerie(P.galerie))
   suite.append(tete); if (P.coche) suite.append(...liste(p, P)); else { const o = el('ol', 'feuillets'); P.fiches.forEach((f, i) => o.append(fiche(f, i, p, k))); suite.append(o) }
   const q = PIECES[(k + 1) % 8], n = el('button', 'apres'); n.type = 'button'; n.style.setProperty('--b', q.a); n.append(el('small', '', 'Page suivante'), el('strong', '', q.titre)); n.onclick = () => ouvre(q.id)
   corps.replaceChildren(s, suite, n); if (id === 'encre') feutre(s, p.a)

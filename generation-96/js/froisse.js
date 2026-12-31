@@ -10,16 +10,22 @@ function grains(d, sr, debit, force, fmin, fmax, tau) {
   return d
 }
 const bosse = (x, c, l) => Math.exp(-(((x - c) / l) ** 2))
+// le corps du bruit : l'air chassé par la feuille, plus grave et plus rond que les fibres
+const souffle = (d, sr, bas, haut, env) => { const b = passe(d.map(() => Math.random() * 2 - 1), sr, bas, haut); let v = 0; return b.map((x, i) => { const t = i / b.length; v = v * .9994 + (Math.random() - .5) * .05; return x * env(t) * (.55 + Math.min(1, Math.abs(v))) }) }
+const mele = (a, b, k) => { let m = 0; for (let i = 0; i < a.length; i++) { a[i] += b[i] * k; m = Math.max(m, Math.abs(a[i])) } for (let i = 0; i < a.length; i++) a[i] *= .95 / m; return a }
 export function bruits(sr) {
-  const neuf = s => new Float32Array(s * sr | 0), o = { froisse: [], dechire: [] }
-  for (let i = 0; i < 6; i++) o.froisse.push(passe(grains(neuf(.17 + i * .025), sr, x => 60 + 300 * bosse(x, .25, .25), x => (1 - x) ** 1.4, 1400, 5200, .0022), sr, 420, 8200))
-  for (let i = 0; i < 3; i++) {
-    const c = [.2, .75, .5][i], d = grains(neuf(.52 + i * .10), sr, x => 500 + 1500 * x, x => Math.min(1, x * 14) * (.45 + .75 * bosse(x, c, .25)) * Math.min(1, (1 - x) * 9), 1100, 6400, .0011); let v = 0
-    for (let k = 0; k < d.length; k++) { const x = k / d.length; v += (Math.random() - .5) * .03; v *= .9995; d[k] += (Math.random() * 2 - 1) * .13 * Math.min(1, x * 20) * Math.min(1, (1 - x) * 8) * (.6 + Math.abs(v) * 1.6) }
-    o.dechire.push(passe(d, sr, 340, 5600))
-  }
+  const neuf = s => new Float32Array(s * sr | 0), o = { froisse: [], dechire: [], pose: [] }
+  for (let i = 0; i < 6; i++) { // une main qui serre : deux ou trois à-coups, puis le papier se détend
+    const n = .30 + i * .05, a = .12 + Math.random() * .1, b = .5 + Math.random() * .15, e = x => (bosse(x, a, .10) + .8 * bosse(x, b, .13) + .10) * Math.min(1, (1 - x) * 5)
+    o.froisse.push(mele(passe(grains(neuf(n), sr, x => 90 + 520 * e(x), e, 1000, 4800, .0026), sr, 300, 7600), souffle(neuf(n), sr, 260, 2400, e), .28)) }
+  for (let i = 0; i < 4; i++) { // la déchirure accélère et monte dans l'aigu
+    const n = .55 + i * .14, c = [.25, .8, .55, .4][i], e = x => Math.min(1, x * 16) * (.45 + .75 * bosse(x, c, .25)) * Math.min(1, (1 - x) * 8)
+    o.dechire.push(mele(passe(grains(neuf(n), sr, x => 420 + 1900 * x, e, 900, 6000, .0013), sr, 300, 6400), souffle(neuf(n), sr, 700, 4200, e), .52)) }
+  for (let i = 0; i < 3; i++) { // une photo qu'on plaque sur la table
+    const n = .22, d = passe(grains(neuf(n), sr, x => 260 * (1 - x), x => (1 - x) ** 3, 900, 3600, .002), sr, 300, 6000), k = 2 * Math.PI * (120 + i * 18) / sr; for (let j = 0; j < d.length; j++) d[j] = d[j] * .7 + Math.sin(k * j) * Math.exp(-j / sr * 55) * .9
+    o.pose.push(d) }
   // la boule : trois serrages de main, de plus en plus denses
   const g = x => .10 + bosse(x, .16, .09) + 1.1 * bosse(x, .44, .11) + 1.35 * bosse(x, .74, .12)
-  o.boule = [passe(grains(neuf(1.35), sr, x => 40 + 520 * g(x), x => g(x) * Math.min(1, (1 - x) * 5), 900, 4600, .0034), sr, 240, 7200)]
+  o.boule = [mele(passe(grains(neuf(1.35), sr, x => 60 + 620 * g(x), x => g(x) * Math.min(1, (1 - x) * 5), 800, 4400, .0036), sr, 220, 7200), souffle(neuf(1.35), sr, 220, 2000, x => g(x) * Math.min(1, (1 - x) * 5)), .30)]
   return o
 }

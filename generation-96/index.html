@@ -6,8 +6,8 @@
 <meta name="claude:search" content="Site personnel d’Ilyas Mhindat, construit comme une cassette à deux faces. On défile à travers huit pièces interactives (lumière, mer, bande vidéo, mur d’images, disque, encre, impact, foule), puis on retourne tout le site d’un demi-tour. Chaque pièce ouvre une page de collage : lettres arrachées, papier froissé, couleurs vives.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Génération 96’s, par Ilyas Mhindat. Un site à deux faces, comme une cassette. Tourne 96 d’un demi-tour, on lit encore 96.">
-<meta name="theme-color" content="#ff4fa8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2.2 -2.2 4.4 4.4'%3E%3Crect x='-2.2' y='-2.2' width='4.4' height='4.4' fill='%23141210'/%3E%3Cg id='a' fill='none' stroke='%23ff4fa8' stroke-width='.48'%3E%3Ccircle cx='-1.02' cy='-.315' r='.73'/%3E%3Cpath d='M-.29-.315A1.45 1.45 0 0 1-1.244 1.0475'/%3E%3C/g%3E%3Cuse href='%23a' stroke='%23b8ff1c' transform='rotate(180)'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ff2e8a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2.2 -2.2 4.4 4.4'%3E%3Crect x='-2.2' y='-2.2' width='4.4' height='4.4' fill='%23141210'/%3E%3Cg id='a' fill='none' stroke='%23ff2e8a' stroke-width='.48'%3E%3Ccircle cx='-1.02' cy='-.315' r='.73'/%3E%3Cpath d='M-.29-.315A1.45 1.45 0 0 1-1.244 1.0475'/%3E%3C/g%3E%3Cuse href='%23a' stroke='%23c2ff00' transform='rotate(180)'/%3E%3C/svg%3E">
 <link rel="preload" href="papier/generation.webp" as="image">
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -51,6 +51,7 @@
 </div>
 
 <dialog id="page" aria-labelledby="pt">
+  <div class="pellicule" aria-hidden="true"></div>
   <div class="barre"><button class="ferme" type="button">Fermer</button></div>
   <div class="corps"></div>
   <nav class="reel" aria-label="Les huit pages"><div><span class="combien"></span><div class="piste"></div><button type="button" data-pas="-1" aria-label="Page précédente">←</button><button type="button" data-pas="1" aria-label="Page suivante">→</button></div></nav>
@@ -61,7 +62,7 @@
   <ol id="rayon"></ol>
   <footer>
     <p>Je suis né en 1996. J’ai étudié la communication graphique et visuelle et le design d’innovation sociale à Saint-Luc, à Bruxelles. Aujourd’hui, je travaille en éducation permanente au CIEP Brabant wallon.</p>
-    <p>Les huit pièces et les deux musiques sont calculées en direct par ton navigateur. Les lettres, les objets et les papiers ont été fabriqués pour ce site, sans photo. Le mur est fait d’images. Elles appartiennent à leurs auteurs. Tes gestes ne quittent pas ta machine.</p>
+    <p>Les huit pièces et les deux musiques sont calculées en direct par ton navigateur. Les lettres et les papiers ont été fabriqués pour ce site. Les photos ont été découpées et retirées en argentique, à gros grain. Elles appartiennent à leurs auteurs. Tes gestes ne quittent pas ta machine.</p>
     <p>L’été 2027, je filme les gens de Trivières. C’est un projet documentaire indépendant.</p>
     <p>Pour les vraies cassettes, <a href="../index.html">entre dans la Chambre 96</a>.</p>
   </footer>

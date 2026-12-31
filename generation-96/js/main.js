@@ -51,9 +51,9 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
   step(); await pause()
   const tMur = texture(null, { mips: true })
   const small = touch || Math.min(innerWidth, innerHeight) < 700 || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096
-  const image = src => new Promise(ok => { const i = new Image(); i.onload = async () => { await i.decode?.().catch(() => {}); ok(i) }; i.onerror = () => ok(null); i.src = src })
-  const first = await image('img/mur-s.webp'); if (first) tMur.set(first); step()
-  if (!small) image('img/mur.webp').then(i => i && tMur.set(i))
+  const image = src => new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = async () => { await i.decode?.().catch(() => {}); ok(i) }; i.onerror = () => ok(null); i.src = src })
+  const first = await image('img/mur-s.webp'); const pose_mur = i => { try { if (i) tMur.set(i) } catch (e) { console.warn('mur', e.message) } }; pose_mur(first); step() // une image refusée ne doit jamais arrêter le site
+  if (!small) image('img/mur.webp').then(pose_mur)
   const rows = new Float32Array(128); ROWS.forEach(([c, y, h]) => { let k = c * 7; while (rows[k * 2 + 1]) k++; rows[k * 2] = y; rows[k * 2 + 1] = h })
   const legend = ROWS.reduce((m, [c, y, h, t]) => { let k = c * 7; while (m[k]) k++; m[k] = { c, y, h, t }; return m }, [])
 
@@ -245,7 +245,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
       const geste = t[0] === '[', txt = t.replace(/^\[|\]$/g, ''); dit.textContent = txt; root.classList.toggle('geste', geste)
       if (face) { const p = $('#noir p'); p.textContent = txt.replace(/-/g, '\u2060-\u2060'); $('#noir').classList.add('vu'); return }
       const px = clamp(Math.min(W * .0215, H * .040), 21, 38), l = papier.lignes(txt, px, Math.min(W - 2 * marge() - px * 1.4, px * 27))
-      sous.replaceChildren(...l.map((x, i) => { const s = document.createElement('span'); s.style.setProperty('--i', i); s.append(papier.bande(x, px, geste ? cur?.a || '#ff4fa8' : 'os', 'Anton', i)); return s })); sous.offsetWidth; sous.classList.add('vu')
+      sous.replaceChildren(...l.map((x, i) => { const s = document.createElement('span'); s.style.setProperty('--i', i); s.append(papier.bande(x, px, geste ? cur?.a || '#ff2e8a' : 'os', 'Anton', i)); return s })); sous.offsetWidth; sous.classList.add('vu')
     }, 240)
   }
   const hms = s => { s = Math.max(0, s | 0); return `${s / 3600 | 0}:${String((s / 60 | 0) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` }
@@ -259,7 +259,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     if (pc !== cur) {
       cur = pc; actif = null
       root.classList.toggle('clair', pc?.id === 'foule')
-      if (pc) { root.style.setProperty('--a', pc.a); entre.querySelector('img').src = `${base}papier/o-${pc.objets[0]}.webp`; entre.querySelector('span').textContent = 'Ouvrir ' + pc.titre; entre.dataset.va = pc.id; actif = titre(pc); if (dernier !== actif) { dernier = actif; tb.replaceChildren(actif.boite); ts.replaceChildren(...actif.apres) } sound.muffle(9000) }
+      if (pc) { root.style.setProperty('--a', pc.a); entre.querySelector('img').src = `${base}photo/${pc.objets[0]}.webp`; entre.querySelector('span').textContent = 'Ouvrir ' + pc.titre; entre.dataset.va = pc.id; actif = titre(pc); if (dernier !== actif) { dernier = actif; tb.replaceChildren(actif.boite); ts.replaceChildren(...actif.apres) } sound.muffle(9000) }
       canvas.style.setProperty('--main', { mur: 'grab', 'six-step': 'grab', rembobine: 'ew-resize', impact: 'crosshair', lumiere: 'pointer', encre: 'crosshair' }[pc?.id] || (pc ? 'default' : 'grab'))
       mix(pc ? pc.id : w.i === 0 ? 'entree' : 'sortie')
     }
@@ -306,7 +306,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
   function landed() { face = flip.to; const yy = flip.y1; flip = null; pose(yy); sound.fx('clac', .8) }
   function pose(yy) {
     y = yy; scrollTo(0, y * vh); cur = undefined; sound.face(face); sound.tape(1)
-    root.classList.toggle('nuit', !!face); $('#logo').setAttribute('aria-label', `Retourner la cassette vers la face ${face ? 'A' : 'B'}`); $('meta[name=theme-color]').content = face ? '#131110' : '#ff4fa8'; root.style.background = face ? '#131110' : '#ff4fa8'
+    root.classList.toggle('nuit', !!face); $('#logo').setAttribute('aria-label', `Retourner la cassette vers la face ${face ? 'A' : 'B'}`); $('meta[name=theme-color]').content = face ? '#131110' : '#ff2e8a'; root.style.background = face ? '#131110' : '#ff2e8a'
   }
   function go(id, vite) {
     if (id === 'debut') { if (face) turn(1, 0); else scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); return }
@@ -385,7 +385,7 @@ async function boot({ gl, program, target, texture, mip, use, draw, vao, share }
     if (!drag && twist) { twistV = lerp(twistV, -twist * 9, .2); twist += twistV * dt; if (Math.abs(twist) < .002) twist = 0 }
     if (pc) live(pc.id, w.p); if (pc?.id !== 'rivage') $('#kanji').classList.remove('vu')
     paint(face, y, F.a); mip(F.a)
-    draw(prog.fin, { M: M(), T, A: F.a, B: F.a, ANG: twist, MIXB: 0, GR: here.id === 'rembobine' ? .10 : .085, LITE: 0, SPI: calm ? 0 : 1, CELL: cell(), SA: [face, duo(face, y)], SB: [face, 0], ...teintes(face, y, face, y) })
+    draw(prog.fin, { M: M(), T, A: F.a, B: F.a, ANG: twist, MIXB: 0, GR: here.id === 'rembobine' ? .16 : .13, LITE: 0, SPI: calm ? 0 : 1, CELL: cell(), SA: [face, duo(face, y)], SB: [face, 0], ...teintes(face, y, face, y) })
     words2(face, w, intro); tapeLogo(face, y / MAX)
   }
   history.scrollRestoration = 'manual'; resize(); scrollTo(0, 0); step()

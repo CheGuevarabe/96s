@@ -2,7 +2,7 @@
 // quand on retourne le site, la bande ralentit vraiment.
 const hz = m => 440 * 2 ** ((m - 69) / 12)
 import { bruits } from './froisse.js'
-let ac, bus, papiers, bruitBlanc, filt, ana, bins, stems = {}, on = false, face = 0, rate = 1, ready = null
+let ac, bus, pap, papiers, bruitBlanc, filt, ana, bins, stems = {}, on = false, face = 0, rate = 1, ready = null
 const noiseBuf = (c, s) => { const b = c.createBuffer(1, c.sampleRate * s, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b }
 
 function kit(c, dest) {
@@ -66,6 +66,8 @@ function ouvre() {
   bus = ac.createGain(); bus.gain.value = 0; filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 9000
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; ana = ac.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .55; bins = new Uint8Array(256)
   filt.connect(bus); bus.connect(ana); bus.connect(comp).connect(ac.destination)
+  // le papier a sa propre voie : fort, sec, à peine saturé, jamais écrasé par la musique
+  pap = ac.createGain(); pap.gain.value = 0; const sat = ac.createWaveShaper(), cc = new Float32Array(1025); for (let i = 0; i < 1025; i++) cc[i] = Math.tanh((i / 512 - 1) * 2.4) * .92; sat.curve = cc; pap.connect(sat).connect(ac.destination)
   papiers = {}; const B = bruits(ac.sampleRate); for (const n in B) papiers[n] = B[n].map(d => { const b = ac.createBuffer(1, d.length, ac.sampleRate); b.copyToChannel(d, 0); return b })
 }
 async function init() {
@@ -85,17 +87,18 @@ export const sound = {
   async toggle() {
     on = !on; if (on) ouvre()
     if (on && !ready) ready = init()
-    if (ac) { if (on) await ac.resume(); bus.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .15) }
+    if (ac) { if (on) await ac.resume(); bus.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .15); pap.gain.setTargetAtTime(on ? 1.25 : 0, ac.currentTime, .05); if (on) this.papier('dechire', 1) }
     await ready
     return on
   },
   // Au premier geste : le papier tout de suite, la musique une fois arrivé
-  entree() { on = true; ouvre(); ac.resume(); bus.gain.value = .8 },
+  entree() { on = true; ouvre(); ac.resume(); bus.gain.value = .8; pap.gain.value = 1.25; this.papier('dechire', 1) },
   musique() { if (on && !ready) ready = init() },
   papier(nom, v = .7) {
     if (!on || !ac) return
     const l = papiers[nom], s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = l[Math.random() * l.length | 0]; s.playbackRate.value = .84 + Math.random() * .34; g.gain.value = v; p.pan.value = (Math.random() - .5) * .9
-    s.connect(g).connect(p).connect(bus); s.start()
+    s.connect(g).connect(p).connect(pap); s.start()
+    if (ac.state !== 'running') ac.resume()
   },
   tape(v) { rate = v; if (stems.a1) for (const n in stems) stems[n].s.playbackRate.setTargetAtTime(Math.max(v, .001), ac.currentTime, .05) },
   muffle(f) { if (filt) filt.frequency.setTargetAtTime(f, ac.currentTime, .3) },
