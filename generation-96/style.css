@@ -1,5 +1,7 @@
 @font-face{font-family:Alfa;src:url(fonts/alfa.woff2) format("woff2");font-display:block}
 @font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:block}
+@font-face{font-family:Hangul;src:url(fonts/hangul.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Hanzi;src:url(fonts/hanzi.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Elite;src:url(fonts/elite.woff2) format("woff2");font-display:block}
 @font-face{font-family:VCR;src:url(fonts/vt323.woff2) format("woff2");font-display:block}
 @font-face{font-family:Dela;src:url(fonts/dela-kanji.woff2) format("woff2");font-display:block}

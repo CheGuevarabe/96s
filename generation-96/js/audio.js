@@ -75,7 +75,8 @@ async function init() {
   for (const n of all) bufs.push(await compositions[n]())
   all.forEach((n, i) => start(n, bufs[i])); mix(current)
 }
-let current = null
+let current = null, bas = false
+const niveau = () => on && !bas ? .8 : 0
 export function mix(id) {
   current = id; if (!stems.a1) return
   // quelles pistes jouent dans quelle pièce
@@ -87,12 +88,14 @@ export const sound = {
   async toggle() {
     on = !on; if (on) ouvre()
     if (on && !ready) ready = init()
-    if (ac) { if (on) await ac.resume(); bus.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .15); pap.gain.setTargetAtTime(on ? 1.25 : 0, ac.currentTime, .05); if (on) this.papier('dechire', 1) }
+    if (ac) { if (on) await ac.resume(); bus.gain.setTargetAtTime(niveau(), ac.currentTime, .15); pap.gain.setTargetAtTime(on ? 1.25 : 0, ac.currentTime, .05); if (on) this.papier('dechire', 1) }
     await ready
     return on
   },
   // Au premier geste : le papier tout de suite, la musique une fois arrivé
-  entree() { on = true; ouvre(); ac.resume(); bus.gain.value = .8; pap.gain.value = 1.25; this.papier('dechire', 1) },
+  entree() { on = true; ouvre(); ac.resume(); bus.gain.value = niveau(); pap.gain.value = 1.25; this.papier('dechire', 1) },
+  // Un film ou un morceau démarre : la musique du site se tait
+  baisse(v) { bas = v; if (ac) bus.gain.setTargetAtTime(niveau(), ac.currentTime, .12) },
   musique() { if (on && !ready) ready = init() },
   papier(nom, v = .7) {
     if (!on || !ac) return

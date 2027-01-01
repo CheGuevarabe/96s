@@ -6,6 +6,8 @@ import PHOTOS from './photos.js'
 import { mot, el, auto, trait, attrape, hasard, base, calme, tremble } from './colle.js'
 import { bande, lignes, frange } from './paper.js'
 import { sound } from './audio.js'
+import SALLES from './salles.js'
+import { videos, pistes, silence } from './lecteur.js'
 
 export const PIECES = FACES.flatMap((f, face) => f.pieces.map(p => ({ ...p, face })))
 const VIF = ['#ff2e8a', '#12c2e9', '#ff6a14', '#a65cff', '#16e08a', '#c2ff00', '#4f74ff', '#ff3b2a']
@@ -20,7 +22,7 @@ const DECOR = { // autocollant, x, y, taille, angle — puis gribouillis
   foule: [[['bulle', 4, 12, 13, -8], ['bulle', 40, 62, 9, 8]], ['souligne', 56, 55, 30]],
 }
 const page = document.querySelector('#page'), corps = page.querySelector('.corps'), piste = page.querySelector('.piste'), root = document.documentElement
-let ici = null, vue = null, poses = []
+let ici = null, vue = null, poses = [], defils = [], yeux = []
 export const ouvert = () => page.open
 
 for (const [n, s] of [['--f1', 1], ['--f2', 2]]) root.style.setProperty(n, frange(s))
@@ -37,7 +39,7 @@ function une(p, k) { // la composition
   const scene = el('div', 'scene'), tache = el('div', 'tache'); tache.style.setProperty('--m', `url(${base}papier/m-${p.tache}.webp)`); scene.append(tache)
   p.objets.forEach((o, i) => {
     const b = el('div', 'objet libre o' + i), im = photo(o); im.onerror = () => b.remove(); b.style.setProperty('--r', PHOTOS[o][0] / PHOTOS[o][1]); b.append(im)
-    P.fiches.slice(i * 2, i * 2 + 2).forEach((f, j) => { const h = el('button', 'plus', '+'); h.type = 'button'; h.setAttribute('aria-label', f.t); h.dataset.f = i * 2 + j; h.append(el('span', '', f.t)); const g = p.cote === 'g' && !i; h.style.left = (g ? [76, 42] : [30, 66])[j] + '%'; h.style.top = (g ? [68, 24] : [62, 30])[j] + '%'; b.append(h) }); scene.append(b)
+    ;(P.plus || []).slice(i * 2, i * 2 + 2).forEach((t, j) => { const h = el('button', 'plus', '+'); h.type = 'button'; h.setAttribute('aria-label', t); h.dataset.f = t; h.append(el('span', '', t)); const g = p.cote === 'g' && !i; h.style.left = (g ? [76, 42] : [30, 66])[j] + '%'; h.style.top = (g ? [68, 24] : [62, 30])[j] + '%'; b.append(h) }); scene.append(b)
   })
   const h2 = el('h2', 'gros'); h2.setAttribute('aria-label', p.titre); h2.id = 'pt'
   const intro = el('div', 'intro libre'); P.intro.forEach(t => intro.append(el('p', '', t)))
@@ -49,21 +51,16 @@ function une(p, k) { // la composition
 }
 function fiche(f, i, p, k) {
   const li = el('li', 'feuillet'), a = el('article'), tons = [['#f1e7d3', '#141210'], ['#161413', '#f1e7d3'], [p.a, '#141210'], [VIF[(k + i * 3 + 2) % 8], '#141210']], [fond, encre] = tons[(i + k) % 4]
-  a.style.setProperty('--c', fond); if ((i + k) % 4 < 2) a.classList.add((i + k) % 4 ? 'nuit' : 'jour'); a.style.color = encre; a.style.setProperty('--enc', encre); a.style.setProperty('--num', (i + k) % 4 < 2 ? p.a : fond === p.a ? '#f1e7d3' : p.a); li.style.setProperty('--n', i); a.dataset.tr = i % 3
+  a.style.setProperty('--c', fond); if ((i + k) % 4 < 2) a.classList.add((i + k) % 4 ? 'nuit' : 'jour'); a.style.color = encre; a.style.setProperty('--enc', encre); a.style.setProperty('--num', (i + k) % 4 < 2 ? p.a : fond === p.a ? '#f1e7d3' : p.a); li.style.setProperty('--n', i); a.dataset.tr = i % 3; li.dataset.t = f.t; if (f.st) a.classList.add('style', 'st-' + f.st); if (f.vo) { const v = el('b', 'vo', f.vo); v.lang = /[가-힣]/.test(f.vo) ? 'ko' : /[一-龥]/.test(f.vo) ? 'zh' : 'it'; v.setAttribute('aria-hidden', true); v.style.setProperty('--l', f.vo.length); a.append(v) }
   const t = el('h3', '', f.t); t.style.setProperty('--l', Math.max(...f.t.split(' ').map(x => x.length), f.t.length * .52)); if (f.i) { // la photo d'abord : tout le reste coule autour d'elle
     const [w, h, forme] = PHOTOS[f.i], g = el('figure', 'photo ' + ((i + k) % 2 ? 'g' : 'd')), b = el('div', 'libre'); g.style.cssText = `--r:${w / h};--forme:${forme}`; const im = photo(f.i); im.loading = 'lazy'; im.onerror = () => { g.remove(); a.classList.remove('avec') }; b.append(im); g.append(b); a.append(g); a.classList.add('avec'); regard ? poses.push(() => regard.observe(g)) : g.classList.add('vu')
   }
   a.append(el('small', '', f.s || ''), t)
   if (f.n) a.append(el('b', 'num', f.n))
-  const c = el('div', 'texte'); if (f.p) c.append(el('p', '', f.p)); if (f.l) { const o = el('ol', 'pistes'); f.l.forEach(x => o.append(el('li', '', x))); c.append(o) }
-  a.append(c); if (f.q) { const q = el('p', 'question'); q.setAttribute('aria-label', f.q); a.append(q); poses.push(() => { const px = Math.max(19, Math.min(38, innerWidth * .025)), g = a.querySelector('.photo'), large = innerWidth > 760, max = Math.min((a.clientWidth - 2 * parseFloat(getComputedStyle(a).paddingLeft) - (g && large ? g.offsetWidth + 40 : 0)) - px, 900); q.replaceChildren(...lignes(f.q, px, max).map((x, j) => { const s = el('span'); s.append(bande(x, px, fond === '#161413' ? p.a : 'noir', 'Anton', j)); return s })) }) }
+  const c = el('div', 'texte'); [].concat(f.p || []).forEach(x => c.append(el('p', '', x))); if (f.l) { const o = el('ol', 'pistes'); f.l.forEach(x => o.append(el('li', '', x))); c.append(o) }
+  if (f.son) c.append(pistes(f.son)); if (f.v) c.append(videos(f.v)); if (f.lien) { const l = el('a', 'lien', f.lien[1]); l.href = f.lien[0]; l.target = '_blank'; l.rel = 'noopener'; c.append(l) }
+  a.append(c); for (const Q of [].concat(f.q || [])) { const q = el('p', 'question'); q.setAttribute('aria-label', Q); a.append(q); poses.push(() => { const px = Math.max(19, Math.min(38, innerWidth * .025)), g = a.querySelector('.photo'), large = innerWidth > 760, max = Math.min((a.clientWidth - 2 * parseFloat(getComputedStyle(a).paddingLeft) - (g && large ? g.offsetWidth + 40 : 0)) - px, 900); q.replaceChildren(...lignes(Q, px, max).map((x, j) => { const s = el('span'); s.append(bande(x, px, fond === '#161413' ? p.a : 'noir', 'Anton', j)); return s })) }) }
   li.append(a); poses.push(() => li.classList.toggle('colle', li.offsetHeight < innerHeight - 50 && innerWidth > 760)); return li
-}
-function liste(p, P) { // les dix lieux : une feuille de route à cocher
-  const o = el('ol', 'route'), cle = '96-' + p.id; let faits = []; try { faits = JSON.parse(localStorage.getItem(cle)) || [] } catch {}
-  const compte = el('p', 'compte'), maj = () => compte.textContent = `${faits.length} sur ${P.fiches.length}`
-  P.fiches.forEach((f, i) => { const li = el('li'), b = el('button'); b.type = 'button'; li.style.setProperty('--b', VIF[(i * 3) % 8]); b.append(el('i', '', String(i + 1).padStart(2, '0')), el('strong', '', f.t), el('small', '', f.s)); b.setAttribute('aria-pressed', faits.includes(i)); b.onclick = () => { const v = !faits.includes(i); faits = v ? [...faits, i] : faits.filter(x => x !== i); b.setAttribute('aria-pressed', v); maj(); sound.papier(v ? 'dechire' : 'froisse', .5); try { localStorage.setItem(cle, JSON.stringify(faits)) } catch {} }; li.append(b); o.append(li) })
-  maj(); return [compte, o]
 }
 function mur() { // huit familles, une par page : le mur est le plan du site
   const d = el('div', 'etal'), R = hasard(560), px = innerWidth * (devicePixelRatio || 1) > 1500 ? 'mur' : 'mur-s'
@@ -74,7 +71,6 @@ function mur() { // huit familles, une par page : le mur est le plan du site
   })
   return d
 }
-function galerie(noms) { const d = el('div', 'galerie'); noms.forEach((n, i) => { const g = el('figure', 'libre'); g.style.setProperty('--r', PHOTOS[n][0] / PHOTOS[n][1]); g.style.setProperty('--n', i); g.append(photo(n)); d.append(g) }); return d }
 function feutre(s, couleur) { // on salit la page d'Encre
   const c = el('canvas', 'feutre'), g = c.getContext('2d'); s.append(c); let l = null
   poses.push(() => { const d = Math.min(devicePixelRatio || 1, 1.5); c.width = s.clientWidth * d; c.height = s.clientHeight * d; g.scale(d, d); g.lineCap = g.lineJoin = 'round' })
@@ -82,30 +78,45 @@ function feutre(s, couleur) { // on salit la page d'Encre
   s.addEventListener('pointermove', e => { if (!l) return; const b = c.getBoundingClientRect(), n = [e.clientX - b.left, e.clientY - b.top], v = Math.hypot(n[0] - l[0], n[1] - l[1]); for (const [col, w, o] of [['#141210', 30, 3], [couleur, 20, 0]]) { g.strokeStyle = col; g.lineWidth = Math.max(8, w - v * .12); g.beginPath(); g.moveTo(l[0] + o, l[1] + o); g.lineTo(n[0] + o, n[1] + o); g.stroke() } if (Math.random() < .06) { g.fillStyle = couleur; g.fillRect(n[0] - 2, n[1], 4, 20 + Math.random() * 90) } l = n })
   addEventListener('pointerup', () => l = null)
 }
+// Ce que les salles peuvent demander à la page
+function enVue(e, f, marge = '0px', encore = false) { if (!('IntersectionObserver' in window)) return f(); const o = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { f(); if (!encore) o.disconnect() } }), { root: page, rootMargin: marge }); yeux.push(o); poses.push(() => { if (!e._o) { e._o = true; o.observe(e) } }) }
+const defile = f => defils.push(f)
+const trouve = t => [...corps.querySelectorAll('.suitep [data-t]')].find(x => x.dataset.t === t)
+function va(t) { const c = trouve(t); if (!c) return; // les feuilles collantes faussent leur position : on remonte par la liste
+  let y; if (c.classList.contains('feuillet')) { const l = [...c.parentNode.children]; y = c.parentNode.getBoundingClientRect().top + page.scrollTop + l.slice(0, l.indexOf(c)).reduce((a, x) => a + x.offsetHeight + parseFloat(getComputedStyle(x).marginBottom), 0) - Math.max(0, (innerHeight - c.offsetHeight) * .25) } else y = c.getBoundingClientRect().top + page.scrollTop - Math.max(0, (innerHeight - c.offsetHeight) * .3)
+  page.scrollTo({ top: y, behavior: calme ? 'auto' : 'smooth' }) }
+function section(sect, p, P, k, n) {
+  const r = []
+  if (sect.type === 'fiches') {
+    if (sect.nom) { const h = el('h3', 'chapitre', sect.nom); if (sect.note) h.append(el('small', '', sect.note)); r.push(h) }
+    const o = el('ol', 'feuillets'); sect.fiches.forEach((f, i) => o.append(fiche(f, i + n, p, k))); r.push(o)
+  } else if (sect.type === 'mur') r.push(el('h3', 'chapitre', sect.nom), mur())
+  else { const v = t => va(t); v.existe = t => P.sections.some(s => s.fiches?.some(f => f.t === t)); r.push(SALLES[sect.type]({ sect, page, poses, photo, enVue, defile, va: v, a: p.a })) }
+  return r
+}
 export function ouvre(id, neuf = true) {
   const k = PIECES.findIndex(p => p.id === id); if (k < 0) return
-  const p = PIECES[k], P = PAGES[id], deja = page.open; ici = p; poses = []; page.style.setProperty('--a', p.a); page.dataset.fond = p.fond; page.style.setProperty('--v', VIF[(k + 3) % 8]); page.dataset.cote = p.cote; page.dataset.id = id
+  const p = PIECES[k], P = PAGES[id], deja = page.open; silence(); yeux.forEach(o => o.disconnect()); ici = p; poses = []; defils = []; yeux = []; page.removeAttribute('data-clair'); page.style.setProperty('--a', p.a); page.dataset.fond = p.fond; page.style.setProperty('--v', VIF[(k + 3) % 8]); page.dataset.cote = p.cote; page.dataset.id = id
   page.querySelector('.combien').textContent = `${String(k + 1).padStart(2, '0')} / 08`
-  const s = une(p, k), tete = el('h3', 'chapitre', P.nom), suite = el('section', 'suitep')
-  if (P.mur) suite.append(el('h3', 'chapitre', 'Huit familles'), mur())
-  if (P.galerie) suite.append(galerie(P.galerie))
-  suite.append(tete); if (P.coche) suite.append(...liste(p, P)); else { const o = el('ol', 'feuillets'); P.fiches.forEach((f, i) => o.append(fiche(f, i, p, k))); suite.append(o) }
+  const s = une(p, k), suite = el('section', 'suitep'); let nb = 0
+  P.sections.forEach(x => { suite.append(...section(x, p, P, k, nb)); nb += x.fiches?.length || 0 })
   const q = PIECES[(k + 1) % 8], n = el('button', 'apres'); n.type = 'button'; n.style.setProperty('--b', q.a); n.append(el('small', '', 'Page suivante'), el('strong', '', q.titre)); n.onclick = () => ouvre(q.id)
   corps.replaceChildren(s, suite, n); if (id === 'encre') feutre(s, p.a)
   ;[...piste.children].forEach((b, i) => i === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); piste.children[k].scrollIntoView?.({ block: 'nearest', inline: 'center' })
   if (!deja) { page.showModal(); root.classList.add('fige') }
-  page.scrollTop = 0; poses.forEach(f => f()); page.classList.remove('entre'); page.offsetWidth; page.classList.add('entre'); sound.papier('dechire', .9)
+  page.scrollTop = 0; poses.forEach(f => f()); defils.forEach(f => f(true)); page.classList.remove('entre'); page.offsetWidth; page.classList.add('entre'); sound.papier('dechire', .9)
   if (neuf) try { history.pushState({ page: id }, '', '#' + id) } catch {}
   document.dispatchEvent(new CustomEvent('page', { detail: id }))
 }
 function net() { try { history.replaceState(null, '', location.pathname + location.search) } catch {} }
-page.addEventListener('close', () => { root.classList.remove('fige'); corps.replaceChildren(); vue = null; sound.papier('froisse', .8); if (!page._retour) net(); page._retour = false; document.dispatchEvent(new CustomEvent('ferme', { detail: ici?.id })) })
+page.addEventListener('close', () => { root.classList.remove('fige'); silence(); yeux.forEach(o => o.disconnect()); yeux = []; defils = []; corps.replaceChildren(); vue = null; sound.papier('froisse', .8); if (!page._retour) net(); page._retour = false; document.dispatchEvent(new CustomEvent('ferme', { detail: ici?.id })) })
 addEventListener('popstate', e => { const id = e.state?.page; if (id) ouvre(id, false); else if (page.open) { page._retour = true; page.close() } })
 page.querySelector('.ferme').onclick = () => page.close()
 page.querySelectorAll('[data-pas]').forEach(b => b.onclick = () => ouvre(PIECES[(PIECES.indexOf(ici) + +b.dataset.pas + 8) % 8].id))
-page.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); ouvre(PIECES[(PIECES.indexOf(ici) + d + 8) % 8].id) } })
-page.addEventListener('click', e => { const b = e.target.closest('.plus'); if (!b) return; const c = corps.querySelectorAll('.feuillet,.route li')[+b.dataset.f]; if (!c) return; let y = 0, q = c.parentNode; const h = c.offsetHeight; y = q.getBoundingClientRect().top + page.scrollTop + [...q.children].slice(0, +b.dataset.f).reduce((a, x) => a + x.offsetHeight + parseFloat(getComputedStyle(x).marginBottom), 0) - Math.max(20, (innerHeight - h) * .25); page.scrollTo({ top: y, behavior: calme ? 'auto' : 'smooth' }) })
-let larg = innerWidth; addEventListener('resize', () => { if (page.open && innerWidth !== larg) poses.forEach(f => f()); larg = innerWidth })
+page.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && !e.target.closest('iframe')) { e.preventDefault(); ouvre(PIECES[(PIECES.indexOf(ici) + d + 8) % 8].id) } })
+page.addEventListener('click', e => { const b = e.target.closest('.plus'); if (b) va(b.dataset.f) })
+let passe = 0; page.addEventListener('scroll', () => { if (!passe) passe = requestAnimationFrame(() => { passe = 0; defils.forEach(f => f()) }) }, { passive: true })
+let larg = innerWidth; addEventListener('resize', () => { if (page.open && innerWidth !== larg) poses.forEach(f => f()); if (page.open) defils.forEach(f => f(true)); larg = innerWidth })
 if (!calme) setInterval(() => { // tout tremble à cinq images par seconde
   if (!page.open || !vue || page.scrollTop > innerHeight) return; const t = performance.now() / 1000
   vue.pieces.forEach((q, i) => { if (!q.el.classList.contains('pris')) q.el.style.transform = `rotate(${(q.rot + tremble(i, t)).toFixed(2)}deg)` }); corps.querySelectorAll('.objet img').forEach((o, i) => o.style.rotate = tremble(i + 40, t, 4) * .8 + 'deg')
