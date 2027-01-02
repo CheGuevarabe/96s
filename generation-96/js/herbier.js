@@ -2,13 +2,17 @@
 // Et la visionneuse : n'importe quelle image du site peut s'ouvrir en grand, avec ses voisines.
 import { el, mot, hasard, base, calme } from './colle.js'
 import { sound } from './audio.js'
-import IMAGES from './images.js'
+import IMAGES, { PAQUETS } from './images.js'
 const bouton = (c, t) => { const b = el('button', c, t); b.type = 'button'; return b }
 const sec = (c, titre) => { const s = el('section', c); if (titre) s.dataset.t = titre; return s }
 
+// Là où le nombre de fichiers est compté, les images voyagent par paquets, ouverts quand on s'en approche
+const ouvre = i => { const n = i._nom; if (!n) return; i._nom = null; guet.unobserve(i); import(`../paquets/${PAQUETS[n]}.js`).then(m => i.src = m.default[n]).catch(() => i.onerror?.()) }
+const guet = PAQUETS && new IntersectionObserver(l => l.forEach(e => e.isIntersecting && ouvre(e.target)), { rootMargin: '900px 1200px' })
 // Une image posée telle quelle : sa taille est connue d'avance, elle disparaît si elle manque
 export function image(n, alt = '') {
-  const [dos, w, h] = IMAGES[n] || ['herbier', 4, 3], i = el('img'); i.width = w; i.height = h; i.alt = alt; i.loading = 'lazy'; i.decoding = 'async'; i.draggable = false; i.src = `${base}${dos}/${n}.webp`
+  const [dos, w, h] = IMAGES[n] || ['herbier', 4, 3], i = el('img'); i.width = w; i.height = h; i.alt = alt; i.loading = 'lazy'; i.decoding = 'async'; i.draggable = false; 
+  if (PAQUETS) { i._nom = n; i.removeAttribute('loading'); guet.observe(i) } else i.src = `${base}${dos}/${n}.webp`
   i.onerror = () => (i.closest('[data-img]') || i).remove(); return i
 }
 export const ratio = n => { const [, w, h] = IMAGES[n] || [0, 4, 3]; return w / h }

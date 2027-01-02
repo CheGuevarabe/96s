@@ -468,3 +468,4 @@ vrac55:["herbier",489,655,"#dccec7"],
 vrac56:["herbier",436,655,"#dd7e88"],
 vrac57:["herbier",638,452,"#99873e"]
 }
+export const PAQUETS = null // rempli par outils/paquets.py

@@ -25,4 +25,4 @@ def go(n):
 if __name__=='__main__':
     with P(3) as p: R=dict(p.map(go,sorted(set(N)-NON),chunksize=8))
     import re; K=sorted(R,key=lambda n:(re.match('[a-z]+',n)[0],int(re.sub('[a-z]','',n))))
-    open(G+'js/images.js','w').write('// dossier, largeur, hauteur, couleur dominante\nexport default {\n'+',\n'.join(f'{n}:{json.dumps(R[n],separators=(",",":"))}' for n in K)+'\n}\n'); print(len(K))
+    open(G+'js/images.js','w').write('// dossier, largeur, hauteur, couleur dominante\nexport default {\n'+',\n'.join(f'{n}:{json.dumps(R[n],separators=(",",":"))}' for n in K)+'\n}\nexport const PAQUETS = null // rempli par outils/paquets.py\n'); print(len(K))
