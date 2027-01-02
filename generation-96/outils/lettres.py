@@ -1,6 +1,4 @@
 # Découpe les lettres et les objets : contour arraché, papier froissé, ombre. python lettres.py <groupe>
-# Il faut numpy, scipy, pillow, fonttools, brotli, et les paquets npm @fontsource/<police> dépliés dans f2/<police>/ à côté de ce fichier.
-# Les objets viennent d'objets.js (node + playwright), à poser dans obj/. groupes : t1 t2 t3 t4 d1 d2 d3 p o-oeil,tele…
 import sys,io,json,os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
@@ -16,7 +14,7 @@ def font(n):
     return t
 F=['alfa-slab-one','anton','abril-fatface','archivo-black','rowdies','unifrakturcook','pirata-one','shrikhand','rye','bowlby-one','chango','ultra','bungee','playfair-display','limelight','bagel-fat-one','new-rocker','bangers']
 # les encres : tout le spectre, une seule rouge
-C=dict(noir='#141210',creme='#f1e7d3',kraft='#c9a878',rose='#ff4fa8',ciel='#35c3ff',orange='#ff7a1f',lilas='#bd8cff',citron='#ffe02e',acide='#b8ff1c',roi='#2350ff',vermillon='#ff3b22',menthe='#3df0b4',vert='#0f9d58',peche='#ffb48f')
+C=dict(noir='#141210',creme='#f1e7d3',kraft='#c9a878',rose='#ff2e8a',ciel='#12c2e9',orange='#ff6a14',lilas='#a65cff',citron='#ffe02e',acide='#c2ff00',roi='#2350ff',vermillon='#ff3b2a',menthe='#16e08a',vert='#0f9d58',peche='#ffb48f')
 hx=lambda s:np.array([int(s[i:i+2],16) for i in (1,3,5)],float)/255
 def smooth(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def bruit(r,h,w,s,oct=3):
@@ -118,6 +116,9 @@ def tuile(nom,base,graine,force,q=62):
     o=hx(base)*np.clip(1+force*a,.3,1.9)[...,None]+np.clip(a,0,1)[...,None]*force*.10; o=o+(np.array([.8,.78,.72])-o)*(b*.16*(1 if hx(base).mean()<.3 else .3)*smooth(-.4,1,bruit(r,n,n,4,2)))[...,None]; o=o*(1+.07*g)[...,None]+.010*g[...,None]
     Image.fromarray((np.clip(o,0,1)*255).astype('uint8')).save(f'{OUT}/p-{nom}.webp',quality=q,method=5); print(nom,os.path.getsize(f'{OUT}/p-{nom}.webp')//1024,'Ko')
 J=dict(
+ v7=lambda:(titre('herbier','HERBIER','rose',['menthe','lilas','ciel','creme'],2015),titre('kitano','KITANO','ciel',['vermillon','creme','citron'],1990)),
+ v6=lambda:(titre('videoclub','JC VIDÉO CLUB','vermillon',['citron','ciel','menthe'],1996),titre('boom','BOOM','acide',['roi','ciel'],31)),
+ v5=lambda:(titre('projets','PROJETS','vermillon',['ciel','acide','rose','citron'],15),titre('imstyle','IMSTYLE','vermillon',['roi','menthe','citron'],18)),
  t1=lambda:(titre('generation','GÉNÉRATION 96’S','rose',['ciel','acide','orange','lilas','citron'],96),titre('foule','LA FOULE','vermillon',['ciel','citron','menthe','lilas'],17)),
  t2=lambda:(titre('lumiere','LUMIÈRE','rose',['lilas','orange','ciel'],7),titre('rivage','RIVAGE','ciel',['vermillon','creme','citron'],12),titre('mur','LE MUR','lilas',['citron','menthe','rose'],23)),
  t3=lambda:(titre('rembobine','REMBOBINE','orange',['menthe','roi','peche'],31),titre('impact','IMPACT','roi',['acide','creme'],41)),

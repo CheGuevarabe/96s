@@ -111,7 +111,7 @@ header nav button:hover,.nom:hover,#son[aria-pressed=true]{background-size:100% 
 #rayon i{font:400 clamp(15px,1.2vw,20px)/1 Elite,monospace}
 #rayon strong{font:400 clamp(44px,8.4vw,158px)/1.02 Anton,sans-serif;text-transform:uppercase;white-space:nowrap}
 #rayon small{font:400 clamp(15px,1.15vw,20px)/1.35 Elite,monospace;color:var(--os)}
-#rayon .v,.vignette{background:url(papier/vignettes.webp) calc(var(--i)*100%/7) 50%/800% 100% no-repeat}
+#rayon .v,.vignette{background:url(papier/vignettes.webp) calc(var(--i)*100%/8) 50%/900% 100% no-repeat}
 #rayon .v{width:var(--h);height:var(--h);justify-self:end;transform:rotate(-6deg)}
 #rayon button:hover,#rayon button:focus-visible{background:var(--a);color:var(--n)}
 #rayon button:hover small,#rayon button:focus-visible small{color:var(--n)}#rayon button:hover .v{transform:scale(1.3) rotate(7deg)}

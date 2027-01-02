@@ -26,8 +26,9 @@ PIECES.forEach((p, i) => { const li = document.createElement('li'), b = el('butt
 livret.addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (!b) return; if (G) livret.close(); ouvre(b.dataset.va) })
 new ResizeObserver(() => { const h = $('#lt'), l = $('#livret').clientWidth - 2 * parseFloat(getComputedStyle(h.parentNode).paddingLeft); if (l < 100) return; const pt = innerWidth < 760, m = mot('generation', pt ? l * .74 : l * .80, 400, pt ? [5, 5, 4] : [14], { sel: 4 }); m.boite.setAttribute('aria-hidden', 'true'); h.setAttribute('aria-label', 'Génération 96’s'); h.replaceChildren(m.boite) }).observe($('#livret'))
 const polices = papier.pret()
-const canvas = $('#toile'), G = engine(canvas)
-if (!G) { root.classList.add('sansgl'); charge.remove(); livret.show?.() }
+const canvas = $('#toile'), G = engine(canvas), viaLien = () => { const p = PIECES.find(x => '#' + x.id === location.hash); if (p) ouvre(p.id, false); return p }
+addEventListener('hashchange', viaLien)
+if (!G) { root.classList.add('sansgl'); charge.remove(); livret.show?.(); viaLien() }
 else boot(G).catch(e => { console.error(e); root.classList.add('sansgl'); charge.remove(); livret.setAttribute('open', '') })
 
 async function boot({ gl, program, target, texture, mip, use, draw, vao, share }) {

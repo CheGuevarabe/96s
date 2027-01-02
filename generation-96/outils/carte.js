@@ -15,7 +15,7 @@ const L=[
 ['Above, Between, Below','2011','Kunsthalle','Brême, Allemagne',53.073,8.814],
 ['Skyspace I','1974','Villa Panza','Varèse, Italie',45.833,8.823,'skyspace1'],
 ['Lunette','1974','Villa Panza','Varèse, Italie',45.833,8.823,'lunette',44,40],
-['Skyspace Lech','2018','Tannegg','Oberlech, Autriche',47.216,10.142,,26,-4],
+['Skyspace Lech','2018','Tannegg','Oberlech, Autriche',47.216,10.142,'fame36',26,-4],
 ['Piz Uter','2005','Hotel Castell','Zuoz, Suisse',46.602,9.960,,26,34],
 ['La chapelle','2015','Dorotheenstädtischer Friedhof','Berlin, Allemagne',52.529,13.386],
 ['As Seen Below','2026','ARoS','Aarhus, Danemark',56.154,10.199,'dome'],

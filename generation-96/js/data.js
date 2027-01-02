@@ -60,3 +60,6 @@ export const FACES = [
     sortie: [],
   },
 ]
+
+// La neuvième page : elle n'a pas de pièce dans la cassette, seulement sa table de travail
+export const HERBIER = [{ id: 'herbier', a: '#ff9ec6', fond: 'accent', rangs: [[7], [4, 3]], cote: 'd', tache: 'trame', objets: ['turrell', 'kitano-sourire'], titre: 'Herbier', apres: '2015-2027, peinture, sculpture, graphisme, photographie', face: 1 }]

@@ -4,17 +4,21 @@ import { PERIODES } from './pages.js'
 import { sound } from './audio.js'
 const MP3 = base + '../media/' // les pistes et leurs pochettes
 const page = document.querySelector('#page')
-export const yt = id => 'https://www.youtube.com/watch?v=' + id
+export const yt = id => 'https://www.youtube.com/watch?v=' + [].concat(id)[0]
 const bouton = (c, t, label) => { const b = el('button', c, t); b.type = 'button'; if (label) b.setAttribute('aria-label', label); return b }
 
 // ───────── un écran YouTube : rien ne se charge avant le clic
+// id : un identifiant, ou plusieurs. Si YouTube refuse la première vidéo (retirée, interdite ailleurs que chez lui), on passe à la suivante, puis au lien.
 export function ecran(id, titre, auto = true) {
-  const d = el('div', 'tube'), f = el('iframe')
+  const ids = [].concat(id), d = el('div', 'tube'), f = el('iframe'), HOTE = 'https://www.youtube-nocookie.com'; let k = 0, pouls = 0, repondu = false
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = titre
-  const panne = () => { const a = el('a', 'panne'); a.href = yt(id); a.target = '_blank'; a.rel = 'noopener'; a.append(el('strong', '', 'Regarder sur YouTube'), el('span', '', titre)); d.replaceChildren(a); sound.baisse(false) }
-  const non = e => { if (/youtube/.test(e.blockedURI)) { panne(); document.removeEventListener('securitypolicyviolation', non) } }
-  document.addEventListener('securitypolicyviolation', non); setTimeout(() => document.removeEventListener('securitypolicyviolation', non), 6000)
-  f.src = `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1${auto ? '&autoplay=1' : ''}`; d.append(f); return d
+  const fini = () => { clearInterval(pouls); removeEventListener('message', entend); document.removeEventListener('securitypolicyviolation', non) }
+  const panne = () => { fini(); const a = el('a', 'panne'); a.href = yt(ids[0]); a.target = '_blank'; a.rel = 'noopener'; a.append(el('strong', '', 'Regarder sur YouTube'), el('span', '', titre)); d.replaceChildren(a); sound.baisse(false) }
+  const non = e => { if (/youtube/.test(e.blockedURI)) panne() }
+  const entend = e => { if (!f.isConnected && repondu) return fini(); if (e.source !== f.contentWindow || e.origin !== HOTE) return; repondu = true; clearInterval(pouls); let m = e.data; try { if (typeof m === 'string') m = JSON.parse(m) } catch { return } if (m?.event === 'onError') ++k < ids.length ? pose() : panne() }
+  const dis = (...m) => m.forEach(x => f.contentWindow?.postMessage(JSON.stringify({ id: 'tube', channel: 'widget', ...x }), HOTE))
+  const pose = () => { repondu = false; clearInterval(pouls); let n = 0; f.src = `${HOTE}/embed/${ids[k]}?rel=0&playsinline=1&enablejsapi=1${auto ? '&autoplay=1' : ''}`; f.onload = () => { pouls = setInterval(() => { if (++n > 24) return clearInterval(pouls); dis({ event: 'listening' }, { event: 'command', func: 'addEventListener', args: ['onError'] }) }, 250) } }
+  document.addEventListener('securitypolicyviolation', non); addEventListener('message', entend); pose(); d.append(f); return d
 }
 let tele = null
 export function eteins() { if (!tele) return; tele.remove(); tele = null; sound.baisse(!audio.paused) }
@@ -53,12 +57,13 @@ export function pistes(l) { // petite liste de morceaux à poser n'importe où
 const temps = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`
 export function baladeur({ enVue, photo }) {
   const s = el('section', 'baladeur'), cote = el('div', 'poche'), ap = el('div', 'appareil walkman'), defil = el('div', 'periodes')
-  // Walkman
-  const wk = el('div', 'wk'); wk.innerHTML = '<div class="wk-haut"><b>WALKMAN</b><em>STEREO CASSETTE PLAYER</em></div><div class="wk-vitre"><div class="k7"><div class="k7-et"><span></span><small></small></div><div class="k7-f"><i class="bob"></i><i class="bob"></i></div></div></div><div class="wk-bas"><em>MEGA BASS</em><em>AUTO REVERSE</em></div>'
-  // mp3
-  const mp = el('div', 'mp'); mp.innerHTML = '<div class="lcd"><img alt="" hidden><p class="l1"></p><p class="l2"></p><div class="l3"><i></i></div><p class="l4"><span></span><span></span></p></div>'
+  // Le Walkman : une vraie photo, la cassette dépasse, les bobines tournent derrière le hublot
+  const wk = el('div', 'wk'), ph = photo('walkman'); ph.onerror = () => wk.classList.add('sans'); ph.alt = ''
+  wk.innerHTML = '<div class="k7"><div class="k7-et"><b>A</b><p><span></span><small></small></p></div><div class="k7-f"><i class="bob"></i><u></u><i class="bob"></i></div></div><div class="hublot"><i class="bob"></i><i class="bob"></i></div>'; wk.insertBefore(ph, wk.lastChild)
+  // Le baladeur mp3 : aluminium brossé, écran, molette
+  const mp = el('div', 'mp'); mp.innerHTML = '<svg class="ecouteurs" viewBox="0 0 400 260" aria-hidden="true"><path d="M206 260c-4-60 40-76 34-130S150 70 96 96 40 196 74 206M240 150c20-60 70-90 96-52s-4 88-14 104" fill="none" stroke="#fdfdfd" stroke-width="7" stroke-linecap="round"/><path d="M206 260c-4-60 40-76 34-130S150 70 96 96" fill="none" stroke="#0002" stroke-width="2" transform="translate(4 3)"/><g fill="#fff" stroke="#c9ccd1" stroke-width="2"><path d="M60 188c14-12 38-4 36 16-1 14-14 20-22 18l-2 34c-1 8-14 8-14 0v-38c-8-8-8-22 2-30z"/><path d="M340 186c-14-12-38-4-36 16 1 14 14 20 22 18l2 30c1 8 14 8 14 0v-34c8-8 8-22-2-30z"/></g></svg><div class="coque"><div class="lcd"><div class="bandeau"><span></span><b></b></div><div class="ecr"><img alt="" hidden><div><p class="l1"></p><p class="l2"></p></div></div><div class="l3"><i></i></div><p class="l4"><span></span><span></span></p></div><div class="molette"></div></div>'
   const bt = el('div', 'touches'), av = bouton('', '', 'Piste précédente'), pl = bouton('jouer', '', 'Lecture'), ap2 = bouton('', '', 'Piste suivante'); av.append(el('i', 'ic av')); pl.append(el('i', 'ic pl')); ap2.append(el('i', 'ic ap')); bt.append(av, pl, ap2)
-  const fil = el('div', 'fil'); ap.append(wk, mp, bt); cote.append(fil, ap); const dit = el('p', 'consigne'); dit.setAttribute('aria-live', 'polite'); cote.append(dit)
+  ap.append(wk, mp, bt); cote.append(ap); const dit = el('p', 'consigne'); dit.setAttribute('aria-live', 'polite'); cote.append(dit)
   let P = PERIODES[0]
   const montre = q => { if (P === q) return; P = q; maj() }
   const im = mp.querySelector('img'); im.onerror = () => im.hidden = true
@@ -68,7 +73,7 @@ export function baladeur({ enVue, photo }) {
     const W = (joue() && c ? q : P).a === 'walkman', v = joue() && c ? n : P.l[0], a = joue() && c ? q : P
     ap.classList.toggle('walkman', W); ap.classList.toggle('mp3', !W); ap.classList.toggle('tourne', on); ap.style.setProperty('--c', a.c)
     wk.querySelector('.k7-et span').textContent = v[1]; wk.querySelector('.k7-et small').textContent = v[2]
-    mp.querySelector('.l1').textContent = v[1]; mp.querySelector('.l2').textContent = v[2]; mp.querySelector('.l3 i').style.width = (D ? t / D * 100 : 0) + '%'; const [x, y] = mp.querySelectorAll('.l4 span'); x.textContent = on || t ? temps(t) : a.an; y.textContent = D ? '-' + temps(D - t) : 'mp3'
+    mp.querySelector('.bandeau span').textContent = a.t; mp.querySelector('.l1').textContent = v[1]; mp.querySelector('.l2').textContent = v[2]; mp.querySelector('.l3 i').style.width = (D ? t / D * 100 : 0) + '%'; const [x, y] = mp.querySelectorAll('.l4 span'); x.textContent = on || t ? temps(t) : a.an; y.textContent = D ? '-' + temps(D - t) : 'mp3'
     wk.style.setProperty('--p', D ? t / D : 0)
     if (!W && posee !== v[0]) { posee = v[0]; im.hidden = typeof v[0] !== 'number'; if (!im.hidden) im.src = MP3 + 't' + v[0] + '.jpg' }
     pl.setAttribute('aria-label', on ? 'Pause' : 'Lecture'); pl.classList.toggle('en', on); dit.textContent = on ? '' : 'Choisis un morceau, ou appuie sur lecture.'
