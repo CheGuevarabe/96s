@@ -21,6 +21,7 @@ const livret = $('#livret'), charge = $('#charge')
 // La seconde partie se charge quand on la demande
 const dP = $('#projets'), projets = id => import('./vitrine.js').then(v => id ? v.projet(id) : v.vitrine()).catch(e => console.error(e))
 import('./projets.js').then(() => root.classList.add('a-projets')).catch(() => {}) // sans la liste des projets, les boutons restent cachés
+$('#vers-herbier').onclick = () => ouvre('herbier')
 document.addEventListener('click', e => { if (!e.target.closest('[data-projets]')) return; if (livret.open && G) livret.close(); projets() })
 PIECES.forEach((p, i) => { const li = document.createElement('li'), b = el('button'); b.type = 'button'; b.dataset.va = p.id; b.style.cssText = `--a:${p.a};--i:${i}`; b.append(el('i', '', String(i + 1).padStart(2, '0')), el('strong', '', p.titre), el('small', '', p.apres), el('span', 'v')); li.append(b); $('#rayon').append(li) })
 livret.addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (!b) return; if (G) livret.close(); ouvre(b.dataset.va) })
